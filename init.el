@@ -8,7 +8,7 @@
 (require 'init-completion)
 (require 'init-editing)
 (require 'init-nav)
-;; (require 'init-vc)
+(require 'init-vc)
 ;; (require 'init-lsp)
 ;; (require 'init-org)
 ;; (require 'init-latex)
