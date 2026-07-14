@@ -1,0 +1,11 @@
+# elpaca, eln-cache, history, places, recentf, auto-save etc...
+var/
+
+# no-littering configuration data
+etc/
+
+# compiled el files.
+*.elc
+
+# frame posistion cache file.
+.frame-geometry
