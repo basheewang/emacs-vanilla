@@ -4,7 +4,7 @@
 
 (require 'init-core)
 ;; 后续模块随阶段推进逐个解注释:
-;; (require 'init-ui)
+(require 'init-ui)
 ;; (require 'init-completion)
 ;; (require 'init-editing)
 ;; (require 'init-nav)
