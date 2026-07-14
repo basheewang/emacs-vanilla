@@ -64,6 +64,17 @@
   :config
   (setq dashboard-items '((recents . 5) (projects . 5))
         dashboard-startup-banner 'logo)
+  ;; dashboard 1.9.0:dashboard-set-footer 已废弃,启动屏由 dashboard-startupify-list
+  ;; 这个渲染函数列表控制。取默认列表、删掉 dashboard-insert-footer 即去掉底部语录。
+  (setq dashboard-startupify-list '(dashboard-insert-banner
+                                    dashboard-insert-newline
+                                    dashboard-insert-banner-title
+                                    dashboard-insert-newline
+                                    dashboard-insert-navigator
+                                    dashboard-insert-newline
+                                    dashboard-insert-init-info
+                                    dashboard-insert-items
+                                    dashboard-insert-newline))
   (dashboard-setup-startup-hook))
 
 ;; ---------- pulse 替代 nav-flash:大跳转时高亮当前行 ----------
