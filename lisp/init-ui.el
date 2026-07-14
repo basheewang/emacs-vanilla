@@ -10,6 +10,9 @@
 (dolist (hook '(prog-mode-hook text-mode-hook conf-mode-hook))
   (add-hook hook #'display-line-numbers-mode))
 
+;; ---------- 当前行高亮(Doom 默认开的 global-hl-line-mode)----------
+(global-hl-line-mode 1)
+
 ;; ---------- 字体(config.el:38-46,size 20 → :height 200)----------
 (set-face-attribute 'default nil
                     :font "IosevkaTerm Nerd Font Mono" :height 200 :weight 'regular)

@@ -9,3 +9,9 @@ etc/
 
 # frame posistion cache file.
 .frame-geometry
+
+# temporary files
+*temp*
+
+# custom el files
+custom.el

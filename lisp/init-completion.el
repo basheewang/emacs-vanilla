@@ -95,8 +95,20 @@
         company-require-match 'never
         company-show-quick-access t           ; 候选项旁显示 1-0 数字快捷键
         company-tooltip-limit 12)
+  ;; company-ispell 用的英文词典(源 config.el:131 的 english-words.txt,路径改 vanilla 目录)。
+  ;; 需把 english-words.txt 拷到 ~/.config/emacs-vanilla/(资源文件,T13 统一处理)。
+  (setq company-ispell-dictionary
+        (expand-file-name "english-words.txt" user-emacs-directory))
   ;; 源 config.el:377:C-j 显式强制上屏当前选中
   (keymap-set company-active-map "C-j" #'company-complete-selection))
+
+;; 散文缓冲区(text/org/markdown 均派生自 text-mode)追加 company-ispell 后端,
+;; 让 english-words.txt 词典进入候选。分号 :separate 让各后端分组不互相淹没。
+(defun my/company-prose-backends ()
+  "Enable english-words dictionary completion in prose buffers."
+  (setq-local company-backends
+              '((company-capf company-dabbrev company-ispell :separate))))
+(add-hook 'text-mode-hook #'my/company-prose-backends)
 
 (use-package company-box
   :hook (company-mode . company-box-mode)
