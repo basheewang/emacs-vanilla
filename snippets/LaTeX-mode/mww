@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: mww
+# key: mww
+# --
+\markword{\textbf{$1}}{${2:谓语}$3}$0

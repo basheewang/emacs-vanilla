@@ -1,0 +1,14 @@
+# -*- mode: snippet -*-
+# name: mdheader
+# key: mdheader
+# --
+---
+title: "$6"
+# author: "${1}"
+# date: "${2}"
+CJKmainfont: "${3:FZBoYaKanSongK}"
+geometry: paperwidth=2.68in, paperheight=5.36in, margin=${5:0.1}in
+toc: ${4:false}
+---
+
+$0

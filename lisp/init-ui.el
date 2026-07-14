@@ -75,7 +75,55 @@
                                     dashboard-insert-init-info
                                     dashboard-insert-items
                                     dashboard-insert-newline))
-  (dashboard-setup-startup-hook))
+  (dashboard-setup-startup-hook)
+
+  ;; ================= dashboard 数字快捷 + 彩色 [N] 标号 =================
+  ;; 合并列表:最近文件(前5)在前、项目(前5)在后,连续编号
+  (defun my/dashboard-item-targets ()
+    "返回 (TYPE . PATH) 合并列表:最近文件前5 + 项目前5."
+    (append
+     (mapcar (lambda (f) (cons 'file f))
+             (seq-take (bound-and-true-p recentf-list) 5))
+     (mapcar (lambda (p) (cons 'project p))
+             (when (fboundp 'project-known-project-roots)
+               (seq-take (project-known-project-roots) 5)))))
+  ;; 数字键直达:1-5 最近文件,6-9/0 项目(0 = 第 10 项)
+  (defun my/dashboard-open-item (n)
+    "打开合并列表第 N 项(1-based;0 表示第 10 项)."
+    (let* ((idx (if (= n 0) 9 (1- n)))
+           (target (nth idx (my/dashboard-item-targets))))
+      (pcase target
+        (`(file . ,f)    (find-file f))
+        (`(project . ,p) (dired p))
+        (_ (message "No dashboard item #%d" n)))))
+  (dolist (k '("1" "2" "3" "4" "5" "6" "7" "8" "9" "0"))
+    (let ((key k))
+      (keymap-set dashboard-mode-map key
+                  (lambda () (interactive)
+                    (my/dashboard-open-item (string-to-number key))))))
+
+  ;; 可见的 [N] 标号:连续编号(第 10 显示为 0);数字上色,括号不上色
+  (defface my-dashboard-number-face
+    '((t :foreground "#2E86DE" :weight bold))
+    "Dashboard 条目编号的配色.")
+  (defvar my/dashboard-item-counter 0)
+  (defun my/dashboard--reset-counter (&rest _) (setq my/dashboard-item-counter 0))
+  (defun my/dashboard--number-item (args)
+    "为 dashboard 条目 widget 的 :tag 前缀彩色 [N](ARGS 为 `widget-create' 参数)."
+    (when (eq (plist-get (cdr args) :button-face) 'dashboard-items-face)
+      (let ((tag (plist-get (cdr args) :tag)))
+        (when (stringp tag)
+          (setq my/dashboard-item-counter (1+ my/dashboard-item-counter))
+          (let* ((label (number-to-string (mod my/dashboard-item-counter 10))) ; 10 → 0
+                 (prefix (concat "["
+                                 (propertize label 'face 'my-dashboard-number-face)
+                                 "] ")))
+            (setcdr args (plist-put (cdr args) :tag (concat prefix tag)))))))
+    args)
+  ;; 每次整体渲染前计数归零(连续编号跨分区、刷新不累加)
+  (when (fboundp 'dashboard-insert-startupify-lists)
+    (advice-add 'dashboard-insert-startupify-lists :before #'my/dashboard--reset-counter))
+  (advice-add 'widget-create :filter-args #'my/dashboard--number-item))
 
 ;; ---------- pulse 替代 nav-flash:大跳转时高亮当前行 ----------
 (defun my-pulse-line (&rest _)

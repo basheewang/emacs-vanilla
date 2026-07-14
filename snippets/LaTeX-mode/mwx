@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: mwx
+# key: mwx
+# --
+\markword{\textbf{$1}}{${2:系动词}$3}$0

@@ -1,0 +1,6 @@
+# key: bc
+# name: bc
+# --
+\markword[\mbox]{\large\textcolor{blue}{\\(\lgroup\\)}}{\textcolor{blue}{${1:宾}从${1}}}
+$0
+\markword[\mbox]{\large\textcolor{blue}{\\(\rgroup\\)}}{\textcolor{blue}{${1:宾}从${1}}}
