@@ -83,7 +83,9 @@
 
 ;; ==================== 代码补全:company ====================
 (use-package company
-  :init (global-company-mode 1)
+  :init
+  (setq company-global-modes '(not dired-mode))   ; 文件管理器里不要 company(否则抢 TAB 等键)
+  (global-company-mode 1)
   :config
   ;; 源 config.el:358-369
   (company-tng-mode)                          ; TNG:Tab-and-Go,TAB 选中并虚拟上屏
