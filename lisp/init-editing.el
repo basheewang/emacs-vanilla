@@ -27,6 +27,7 @@
 (keymap-global-set "C-c y" #'google-translate-at-point) ; T12
 (keymap-global-set "C-x f" #'find-file-at-point)
 (keymap-global-set "C-x 8 n" #'nerd-icons-insert)       ; T5(nerd-icons)
+(keymap-global-set "C-c q r" #'restart-emacs)		; Restart Emacs
 
 ;; ==================== 编辑 defun(源 config.el:1585-1603, 1413-1418)====================
 (defun center-column ()

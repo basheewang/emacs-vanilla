@@ -13,7 +13,7 @@
 (require 'init-org)
 (require 'init-latex)
 (require 'init-langs)
-;; (require 'init-chinese)
+(require 'init-chinese)
 ;; (require 'init-tools)
 
 ;; 收敛 GC(启动期在 early-init 抬高)

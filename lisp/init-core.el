@@ -68,6 +68,7 @@
 (set-language-environment "UTF-8")
 
 (setq inhibit-startup-screen t
+      initial-scratch-message nil     ; *scratch* 开局留白,不要那段注释提示
       ring-bell-function 'ignore
       use-short-answers t
       create-lockfiles nil
