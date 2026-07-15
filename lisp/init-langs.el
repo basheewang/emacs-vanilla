@@ -1,0 +1,143 @@
+;;; init-langs.el --- ESS/maxima/wolfram/csv/markdown/pandoc/rainbow -*- lexical-binding: t; -*-
+
+;; 说明:Doom 里 web/javascript/json/yaml/lua 只靠 `:lang` 模块默认值,无任何自定义
+;; 配置可迁移;主模式与 treesit 重映射已在 T7(init-lsp)处理,故本模块不重复引入这些包。
+;; 这里只迁移「有实打实定制」的语言支持。
+
+;; ==================== major-mode 重映射修正(源 config.el:874-876)====================
+;; 关掉 mhtml-mode/html-mode → *-ts-mode 的自动重映射,消除启动告警:
+;; "Couldn't find 'mhtml-ts-mode', falling back to 'mhtml-mode'"。
+(setf (alist-get 'mhtml-mode major-mode-remap-alist) 'mhtml-mode)
+(setf (alist-get 'html-mode  major-mode-remap-alist) 'html-mode)
+
+;; ==================== rainbow-mode(源 config.el:756 / 917 / 1553)====================
+;; 把 "#E66" / "red" 等颜色字符串按其真实颜色着色显示。
+;; 源里散落三处:org-mode-hook(init-org 已用 fboundp 守卫等待本包)、`after! ess` 内
+;; 挂 prog-mode-hook、emacs-lisp-mode-hook。用 ess 门控 prog-mode-hook 其实无意义
+;; (着色与 R 是否加载无关),这里统一提到全局 prog-mode-hook(自然覆盖 elisp)。
+(use-package rainbow-mode
+  :hook (prog-mode . rainbow-mode))
+
+;; ==================== ESS(R 统计;源 config.el:915-1050)====================
+;; R 操作符快捷插入(照抄源 tide-insert-* defun;顶层定义,便于键位符号解析)。
+(defun tide-insert-pipe ()
+  "Insert a %>%."
+  (interactive)
+  (unless (looking-back "%>%" nil)
+    (just-one-space 1)
+    (insert "%>% "))
+  (newline-and-indent))
+(defun tide-insert-in ()
+  "Insert a %in%."
+  (interactive)
+  (unless (looking-back "%in%" nil)
+    (just-one-space 1)
+    (insert "%in% ")))
+(defun tide-insert-plus ()
+  "Insert a %+%."
+  (interactive)
+  (unless (looking-back "%+%" nil)
+    (just-one-space 1)
+    (insert "%+% ")))
+(defun tide-insert-assign ()
+  "Insert a <-."
+  (interactive)
+  (unless (looking-back "<-" nil)
+    (just-one-space 1)
+    (insert "<-")))
+(defun tide-insert-base-pipe ()
+  "Insert a |>."
+  (interactive)
+  (unless (looking-back "|>" nil)
+    (just-one-space 1)
+    (insert "|>")))
+
+(use-package ess
+  :mode ("\\.[rR]\\'" . ess-r-mode)
+  :commands (R ess-r-mode)
+  :config
+  ;; 源 968:用 eglot 系诊断,不用 ess 自带 flymake(源里同处还设了 lsp-ui-doc-*,
+  ;; T7 已改 eglot、lsp-ui 不复存在,那两行删除)。
+  (setopt ess-use-flymake nil)
+  ;; 源 974-979:Hadley Wickham R 风格缩进
+  (setq ess-style 'RStudio
+        ess-offset-continued 2
+        ess-expression-offset 0
+        comint-move-point-for-output t)
+  ;; 源 983-995:R 高亮关键字(delimiters 交给 rainbow-delimiters,故不开)
+  (setq ess-R-font-lock-keywords
+        '((ess-R-fl-keyword:modifiers  . t)
+          (ess-R-fl-keyword:fun-defs   . t)
+          (ess-R-fl-keyword:keywords   . t)
+          (ess-R-fl-keyword:assign-ops . t)
+          (ess-R-fl-keyword:constants  . t)
+          (ess-fl-keyword:fun-calls    . t)
+          (ess-fl-keyword:numbers      . t)
+          (ess-fl-keyword:operators    . t)
+          (ess-fl-keyword:=            . t)
+          (ess-R-fl-keyword:F&T        . t)
+          (ess-R-fl-keyword:%op%       . t))))
+;; 注:源 1001 的 set-popup-rule!(R 窗口靠左 0.38)是 Doom popup 专有,
+;;     留到 T13 用 popper 复刻,此处先不处理。
+
+;; 源 1023-1049:ESS 键位(map! → keymap-set)。ess-r-mode-map 与 inferior-ess-r-mode-map
+;; 都由 ess-r-mode.el 提供,统一在其 feature 加载后绑定。
+(with-eval-after-load 'ess-r-mode
+  (dolist (map '(ess-r-mode-map inferior-ess-r-mode-map))
+    (let ((m (symbol-value map)))
+      (keymap-set m "_"      #'ess-insert-assign)
+      (keymap-set m "C-c ."  #'tide-insert-pipe)
+      (keymap-set m "C-c ,"  #'tide-insert-in)
+      (keymap-set m "C-c /"  #'tide-insert-plus)
+      (keymap-set m "C-c \\" #'tide-insert-base-pipe))))
+
+;; ==================== Maxima / iMaxima(源 config.el:1752-1777 + packages.el:273)====================
+;; sasanidas/maxima 同时提供 maxima-mode 与 imaxima(公式图片渲染)。
+;; 该仓库已从 GitHub 迁到 GitLab(原 GitHub 地址 404),这里指向 GitLab——
+;; 正是你 Doom 配置当年用的同一份源码(含 imaxima.el),仅换 host。
+;; 运行期依赖:系统装有 maxima CAS,imaxima 另需 TeX/dvips 链路。
+(use-package maxima
+  :ensure (:host gitlab :repo "sasanidas/maxima")
+  :mode (("\\.mac\\'" . maxima-mode)
+         ("\\.max\\'" . maxima-mode))
+  :commands (maxima maxima-mode)
+  :config
+  (setq maxima-display-buffer t))     ; 执行命令时自动弹交互窗口
+
+(use-package imaxima
+  :ensure nil                         ; 随上面的 maxima 仓库一并到 load-path,不单独安装
+  :commands imaxima
+  :config
+  (setq imaxima-scale-factor 1.5)     ; 高分屏清晰度
+  ;; 动态取当前主题的前景/背景色,让公式图片配色跟随主题
+  (setq imaxima-fg-color (face-foreground 'default)
+        imaxima-bg-color (face-background 'default))
+  (setq imaxima-image-type 'png)
+  (setq imaxima-print-tex-command nil)) ; 关掉编译回显噪音
+
+;; ==================== Wolfram 语言(源 packages.el:196)====================
+(use-package xah-wolfram-mode
+  :ensure (:host github :repo "xahlee/xah-wolfram-mode")
+  :mode (("\\.wl\\'"  . xah-wolfram-mode)
+         ("\\.wls\\'" . xah-wolfram-mode))
+  :commands xah-wolfram-mode)
+
+;; ==================== CSV(源 packages.el:165)====================
+(use-package csv-mode
+  :mode "\\.csv\\'")
+
+;; ==================== Markdown + Pandoc(源 config.el:1966-1972)====================
+;; pandoc-mode 挂在 markdown-mode 上,故先装 markdown-mode。
+(use-package markdown-mode
+  :mode (("\\.md\\'"       . markdown-mode)
+         ("\\.markdown\\'" . markdown-mode)))
+
+(use-package pandoc-mode
+  :hook ((markdown-mode . pandoc-mode)
+         (pandoc-mode   . pandoc-load-default-settings))
+  :config
+  ;; 源 1968:~/.config/doom/pandoc → 改 vanilla 目录(pandoc 设置文件 T13 统一拷)
+  (setq pandoc-data-dir (expand-file-name "pandoc" user-emacs-directory)))
+
+(provide 'init-langs)
+;;; init-langs.el ends here
