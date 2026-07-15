@@ -21,7 +21,9 @@
 (keymap-global-set "C-c b" #'bing-dict-brief)           ; T12
 (keymap-global-set "C-c d" #'sdcv-search-pointer)       ; T12
 (keymap-global-set "C-c D" #'sdcv-search-pointer+)      ; T12
-(keymap-global-set "C-c C-p" #'delete-pair)
+;; 源用 C-c C-p,但 org-mode-map 把 C-c C-p 占给了 org-previous-visible-heading(局部表优先);
+;; 改用 C-c p(org 不占,全局通吃),删除光标处的一对配对括号。
+(keymap-global-set "C-c p" #'delete-pair)
 (keymap-global-set "C-c y" #'google-translate-at-point) ; T12
 (keymap-global-set "C-x f" #'find-file-at-point)
 (keymap-global-set "C-x 8 n" #'nerd-icons-insert)       ; T5(nerd-icons)

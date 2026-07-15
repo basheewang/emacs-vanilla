@@ -216,6 +216,13 @@
   :after org)
 
 ;; ==================== org-extra-emphasis(源 821-823)====================
+;; org-extra-emphasis 的 ODT 导出分支需要 kjambunathan 的 ox-odt 独立 fork(≥9.5.3.467)
+;; 提供的 `org-odt-extra-styles';我们用内置 ox-odt(见顶部 elpaca-ignored-dependencies),
+;; 该变量不存在 → 包内 (unless (boundp 'org-odt-extra-styles) (message ...)) 会打一条无害提示,
+;; 随即自己把它设为 nil。我们只走 HTML/hugo 导出、不做 ODT,故提前 defvar 为 nil 抑掉这条提示
+;; (与包自身行为完全一致,零功能损失)。
+(defvar org-odt-extra-styles nil
+  "Stub: 内置 ox-odt 无此变量,预先 defvar 抑制 org-extra-emphasis 的启动提示。")
 (use-package org-extra-emphasis
   :ensure (:host github :repo "QiangF/org-extra-emphasis")
   :after org)

@@ -7,7 +7,11 @@
 (use-package orderless
   :custom
   (completion-styles '(orderless basic))
-  (completion-category-overrides '((file (styles basic partial-completion)))))
+  ;; 文件补全风格链:basic(前缀,保证 TAB 补全 + 目录导航流畅)→ partial-completion
+  ;; (/u/s/l → /usr/share/lib)→ orderless(前两者无命中时才回退,做子串/乱序模糊)。
+  ;; 风格按序尝试、首个有结果者胜出:有前缀匹配走 basic 依旧快;打中间片段(如 "fig"
+  ;; 命中 config.el)前缀无果 → 落到 orderless 模糊。既保住 / 与 ~ 路径导航,又能模糊选文件。
+  (completion-category-overrides '((file (styles basic partial-completion orderless)))))
 
 (use-package marginalia
   :init (marginalia-mode 1))

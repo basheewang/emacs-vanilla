@@ -13,6 +13,10 @@
 ;; ---------- 当前行高亮(Doom 默认开的 global-hl-line-mode)----------
 (global-hl-line-mode 1)
 
+;; ---------- 选区 region 配色(源 config.el:222-224)----------
+;; 放在 load-theme 之后,盖掉主题自带的 region 配色;用 set-face-attribute 与上面字体写法一致。
+(set-face-attribute 'region nil :background "#E66" :foreground "#ffffff")
+
 ;; ---------- 字体(config.el:38-46,size 20 → :height 200)----------
 (set-face-attribute 'default nil
                     :font "IosevkaTerm Nerd Font Mono" :height 200 :weight 'regular)
