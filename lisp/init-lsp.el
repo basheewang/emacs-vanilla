@@ -23,6 +23,23 @@
 ;; 于是 flyover 也能在 elisp 缓冲区显示诊断。(其它非 LSP 语言想要 flymake 自行加 hook)
 (add-hook 'emacs-lisp-mode-hook #'flymake-mode)
 
+;; checkdoc(elisp flymake 后端之一)只认 ASCII 句末标点(. ! ? 等),对中文 docstring 的
+;; 全角句号"。"会误报 "First sentence should end with punctuation"。这里 advise 稳定公共函数
+;; checkdoc-create-error:当这条错误、且报错处收尾是全角 。!? 时视为通过——教它认全角,
+;; 而非整条关掉 checkdoc(byte-compile 那半仍在,真 bug 照样报)。
+(with-eval-after-load 'checkdoc
+  (defun my/checkdoc-accept-cjk-sentence-end-a (orig text start end &optional unfixable)
+    "让 checkdoc 接受全角句末标点(。?!)作为首句结尾,消除对中文 docstring 的误报。"
+    (if (and (equal text "First sentence should end with punctuation")
+             (save-excursion
+               (goto-char start)
+               ;; 报错位置在标点【处】或【后】两种约定都覆盖
+               (or (memq (char-after)  '(?。 ?？ ?！))
+                   (memq (char-before) '(?。 ?？ ?！)))))
+        nil                                            ; 全角标点收尾 → 不报错
+      (funcall orig text start end unfixable)))
+  (advice-add 'checkdoc-create-error :around #'my/checkdoc-accept-cjk-sentence-end-a))
+
 ;; ==================== flyover:悬浮显示诊断(源 config.el:1790-1839)====================
 (use-package flyover
   :ensure (:host github :repo "konrad1977/flyover")
