@@ -121,10 +121,48 @@
 ;; Doom spell +aspell → vanilla 显式指定 aspell + 个人词典(路径改 user-emacs-directory)
 (setq ispell-program-name "aspell")
 (with-eval-after-load 'ispell
-  (setq ispell-personal-dictionary (expand-file-name ".ispell_personal" user-emacs-directory)
+  (setq ispell-dictionary "en"                     ; 默认英文词典(须系统装 aspell-en)
+        ;; ★ 把 aspell 真正配成纠错后端 ★:以下两参数原由 Doom 的 +aspell flag 自动设,
+        ;; vanilla 随 flag 一起丢了——缺它们时 flyspell-correct 建议很差甚至起不来。
+        ;;   --sug-mode=ultra:最快的建议算法(交互纠错够用,慢 VM 友好);
+        ;;   --camel-case    :识别 camelCase 标识符,代码里不再逐段误报(aspell ≥0.60.8,
+        ;;                     取代旧的 --run-together,后者误报多)。
+        ispell-extra-args '("--sug-mode=ultra" "--camel-case")
+        ispell-personal-dictionary (expand-file-name ".ispell_personal" user-emacs-directory)
         ispell-alternate-dictionary (expand-file-name "english-words.txt" user-emacs-directory)))
 (add-hook 'text-mode-hook #'flyspell-mode)
 (add-hook 'prog-mode-hook #'flyspell-prog-mode)
+
+;; ==================== flyspell-correct + flyspell-lazy(Doom spell +flyspell)====================
+;; 你用 vertico:flyspell-correct 自动走 completing-read(= 你的 vertico/consult UI),
+;; 故【不装】-ivy/-helm/-popup 后端(Doom 规则:ivy/helm/vertico 存在时就不装 popup)。
+;; 键位:C-; 已被 embark-act 占用,改 remap 内置 ispell-word(默认 M-$)——保留肌肉记忆,
+;; 命令升级为带 UI 的就近纠错(Doom spell 模块同款 remap)。
+(use-package flyspell-correct
+  :after flyspell
+  :commands (flyspell-correct-at-point))
+
+;; M-$ 纠错:检查光标处的词,并【只纠这个词】,用 vertico 候选。
+;; 设计要点(针对之前三个坑逐一治):
+;;   1. 全局绑定(不挂 flyspell-mode-map)——*scratch*/代码等没开 flyspell-mode 的缓冲区也生效,
+;;      不会落回原生 ispell-word 的老界面;
+;;   2. 用 flyspell-correct-at-point(只纠光标处)而非 wrapper(会向前搜到上一个错词);
+;;   3. 命令内先 (flyspell-word) 强制现在就查该词、并 let 掉"只查注释/字符串"的过滤,
+;;      故按键即纠,不依赖 flyspell-lazy 是否已空闲扫描,也不受 prog 模式过滤限制。
+(defun my/flyspell-correct-dwim ()
+  "检查并纠正光标处的单词,用 completing-read(vertico)列候选;只针对光标所在的词。"
+  (interactive)
+  (require 'flyspell)
+  (require 'flyspell-correct)
+  (let ((flyspell-generic-check-word-predicate nil))  ; 强制查光标处词,忽略 prog 的注释/字符串过滤
+    (flyspell-word))                                   ; 拼错则在该词上打 overlay
+  (flyspell-correct-at-point))                          ; 只纠光标处 overlay → vertico 候选
+(keymap-global-set "<remap> <ispell-word>" #'my/flyspell-correct-dwim)  ; 即 M-$
+
+;; flyspell-lazy:改为"空闲时批量拼检",不再每敲一键就跑 aspell 子进程——慢 VM 上尤其值。
+(use-package flyspell-lazy
+  :after flyspell
+  :config (flyspell-lazy-mode 1))
 
 (provide 'init-editing)
 ;;; init-editing.el ends here

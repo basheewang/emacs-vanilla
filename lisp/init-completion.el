@@ -2,7 +2,8 @@
 
 ;; ==================== minibuffer 补全 ====================
 (use-package vertico
-  :init (vertico-mode 1))
+  :init (vertico-mode 1)
+  :custom (vertico-cycle t))   ; 到头循环:第一项按 ↑ 跳到最后一项,末项按 ↓ 回到第一项
 
 (use-package orderless
   :custom
