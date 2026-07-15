@@ -23,23 +23,41 @@
 (set-face-attribute 'variable-pitch nil
                     :font "IosevkaTerm Nerd Font Mono" :height 200)
 
+;; 关键:允许 Emacs 对 symbol/emoji 类字符做 fontconfig 逐字兜底。
+;; 默认值 t 会把 symbol script 锁死在默认字体上、缺字也不回退,导致像 🛈(U+1F6C8,
+;; script=symbol)在中文/默认字体都没有时直接 "no font available"。设 nil 后 Emacs 才会
+;; 按 fontconfig 找到 Symbola 等覆盖字体——这正是同样 my-cjk-font 在 Doom 能自动回退
+;; Symbola、vanilla 不能的根因(Doom 核心把此变量设为 nil)。
+(setq use-default-font-for-symbols nil)
+
 ;; ---------- CJK fontset(config.el:52-66 原文迁移)----------
 (defun my-cjk-font (&optional frame)
-  "为 FRAME(缺省当前帧)设置 CJK 字符集字体。仅图形帧生效。"
+  "为 FRAME(缺省当前帧)设置 CJK 字符集字体。仅图形帧生效."
   (when (display-graphic-p frame)
     (with-selected-frame (or frame (selected-frame))
-      ;; 基础 CJK 字符集(覆盖绝大多数常用汉字)
-      (dolist (charset '(kana han cjk-misc symbol bopomofo hangul))
-        (cond ((eq charset 'hangul)
-               (set-fontset-font t charset (font-spec :family "Noto Serif KR" :size 24)))
-              (t
-               (set-fontset-font t charset (font-spec :family "FZSongKeBenXiuKai-R-GBK" :size 24)))))
+      ;; 汉字/假名/注音等:主用宋刻本秀楷
+      (dolist (charset '(kana han cjk-misc bopomofo))
+        (set-fontset-font t charset (font-spec :family "FZSongKeBenXiuKai-R-GBK" :size 24)))
+      (set-fontset-font t 'hangul (font-spec :family "Noto Serif KR" :size 24))
       ;; 扩展区汉字(Ext-B/C/D/E/F/G):放在最前面优先匹配
       (set-fontset-font t
                         '(#x20000 . #x3FFFF)
                         (font-spec :family "SimSun-ExtB" :size 24)
                         nil
-                        'prepend))))
+                        'prepend)
+      ;; ---- symbol / emoji 兜底(修复 🛈 U+1F6C8 等符号显示为豆腐块)----
+      ;; describe-char 已确认 🛈 的 script: symbol。symbol 主字体是中文字体、不含 🛈,
+      ;; 必须再 append 含该字形的字体兜底(Doom 靠 doom-init-fonts-h 的
+      ;;   (set-fontset-font t 'symbol emoji-font nil 'append) 实现,emoji-font 在你 VM 上
+      ;;   命中 "Noto Color Emoji")。
+      ;; 这里【不做可用性判断】(上一版 member 判断没命中导致 append 没执行 → no font),
+      ;; 直接把候选逐个 append:没装的 Emacs 渲染时自动跳过,无害;再按 emoji 平面【码位范围】
+      ;; 补一层(某些构建按范围比按 script 更稳)。
+      (set-fontset-font t 'symbol (font-spec :family "FZSongKeBenXiuKai-R-GBK" :size 20))
+      (dolist (fam '("Noto Color Emoji" "Noto Emoji" "Symbola" "Symbols Nerd Font Mono"))
+        (set-fontset-font t 'symbol (font-spec :family fam) nil 'append)
+        (set-fontset-font t 'emoji  (font-spec :family fam) nil 'append)
+        (set-fontset-font t '(#x1F000 . #x1FAFF) (font-spec :family fam) nil 'append)))))
 
 ;; 触发时机(关键,别改回 after-setting-font-hook):
 ;; 上面第 21 行用 set-face-attribute 设 default 字体,【不会】触发 after-setting-font-hook
