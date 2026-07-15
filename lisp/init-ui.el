@@ -17,7 +17,9 @@
 ;; 放在 load-theme 之后,盖掉主题自带的 region 配色;用 set-face-attribute 与上面字体写法一致。
 (set-face-attribute 'region nil :background "#E66" :foreground "#ffffff")
 
-;; ---------- 字体(config.el:38-46,size 20 → :height 200)----------
+;; ---------- 字体 ----------
+;; 单位提醒:set-face-attribute 的 :height 整数 = 1/10 磅(point),故 200 = 20pt。
+;; (对比:font-spec 的 :size 整数 = 像素,浮点 = 磅——两者别混,见下方 CJK。)
 (set-face-attribute 'default nil
                     :font "IosevkaTerm Nerd Font Mono" :height 200 :weight 'regular)
 (set-face-attribute 'variable-pitch nil
@@ -30,19 +32,30 @@
 ;; Symbola、vanilla 不能的根因(Doom 核心把此变量设为 nil)。
 (setq use-default-font-for-symbols nil)
 
+;; CJK 光学校正:同一字号下,多数汉字字形比等磅的等宽拉丁字母"矮一圈"(设计使然)。
+;; 下方 my-cjk-font 已让中文【跟随 default 字号】(不再硬钉像素),这里再按家族给一个放大
+;; 系数,把中文抬到与英文视觉齐平。数字自己在 VM 上眼校:偏小→调大(1.2/1.25),偏大→调小。
+(setq face-font-rescale-alist
+      '(("FZSongKeBenXiuKai-R-GBK" . 1.05)
+        ("Noto Serif KR"           . 1.05)
+        ("SimSun-ExtB"             . 1.05)))
+
 ;; ---------- CJK fontset(config.el:52-66 原文迁移)----------
 (defun my-cjk-font (&optional frame)
-  "为 FRAME(缺省当前帧)设置 CJK 字符集字体。仅图形帧生效."
+  "为 FRAME(缺省当前帧)设置 CJK 字符集字体。仅图形帧生效。"
   (when (display-graphic-p frame)
     (with-selected-frame (or frame (selected-frame))
-      ;; 汉字/假名/注音等:主用宋刻本秀楷
+      ;; 汉字/假名/注音等:主用宋刻本秀楷。
+      ;; 【不写 :size】——让 CJK 跟随 default 字号(20pt);字号统一,再靠上面的
+      ;; face-font-rescale-alist 做光学放大。旧版写 :size 20(整数=20像素)与 default
+      ;; 的 20pt(≈26.7px+)单位不一致,正是"中文小一圈"的根因。
       (dolist (charset '(kana han cjk-misc bopomofo))
-        (set-fontset-font t charset (font-spec :family "FZSongKeBenXiuKai-R-GBK" :size 24)))
-      (set-fontset-font t 'hangul (font-spec :family "Noto Serif KR" :size 24))
+        (set-fontset-font t charset (font-spec :family "FZSongKeBenXiuKai-R-GBK")))
+      (set-fontset-font t 'hangul (font-spec :family "Noto Serif KR"))
       ;; 扩展区汉字(Ext-B/C/D/E/F/G):放在最前面优先匹配
       (set-fontset-font t
                         '(#x20000 . #x3FFFF)
-                        (font-spec :family "SimSun-ExtB" :size 24)
+                        (font-spec :family "SimSun-ExtB")
                         nil
                         'prepend)
       ;; ---- symbol / emoji 兜底(修复 🛈 U+1F6C8 等符号显示为豆腐块)----
@@ -53,7 +66,7 @@
       ;; 这里【不做可用性判断】(上一版 member 判断没命中导致 append 没执行 → no font),
       ;; 直接把候选逐个 append:没装的 Emacs 渲染时自动跳过,无害;再按 emoji 平面【码位范围】
       ;; 补一层(某些构建按范围比按 script 更稳)。
-      (set-fontset-font t 'symbol (font-spec :family "FZSongKeBenXiuKai-R-GBK" :size 20))
+      (set-fontset-font t 'symbol (font-spec :family "FZSongKeBenXiuKai-R-GBK"))
       (dolist (fam '("Noto Color Emoji" "Noto Emoji" "Symbola" "Symbols Nerd Font Mono"))
         (set-fontset-font t 'symbol (font-spec :family fam) nil 'append)
         (set-fontset-font t 'emoji  (font-spec :family fam) nil 'append)
