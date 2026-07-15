@@ -24,21 +24,32 @@
                     :font "IosevkaTerm Nerd Font Mono" :height 200)
 
 ;; ---------- CJK fontset(config.el:52-66 原文迁移)----------
-(defun my-cjk-font ()
-  "先设置基础 CJK 字符集(覆盖绝大多数常用汉字)."
-  (dolist (charset '(kana han cjk-misc symbol bopomofo hangul))
-    (cond ((eq charset 'hangul)
-           (set-fontset-font t charset (font-spec :family "Noto Serif KR" :size 20)))
-          (t
-           (set-fontset-font t charset (font-spec :family "FZSongKeBenXiuKai-R-GBK" :size 20)))))
-  ;; 扩展区汉字(Ext-B/C/D/E/F/G):放在最前面优先匹配
-  (set-fontset-font t
-                    '(#x20000 . #x3FFFF)
-                    (font-spec :family "SimSun-ExtB" :size 20)
-                    nil
-                    'prepend))
-(add-hook 'after-setting-font-hook #'my-cjk-font)
-(add-hook 'server-after-make-frame-hook #'my-cjk-font) ; daemon/emacsclient 兜底
+(defun my-cjk-font (&optional frame)
+  "为 FRAME(缺省当前帧)设置 CJK 字符集字体。仅图形帧生效。"
+  (when (display-graphic-p frame)
+    (with-selected-frame (or frame (selected-frame))
+      ;; 基础 CJK 字符集(覆盖绝大多数常用汉字)
+      (dolist (charset '(kana han cjk-misc symbol bopomofo hangul))
+        (cond ((eq charset 'hangul)
+               (set-fontset-font t charset (font-spec :family "Noto Serif KR" :size 24)))
+              (t
+               (set-fontset-font t charset (font-spec :family "FZSongKeBenXiuKai-R-GBK" :size 24)))))
+      ;; 扩展区汉字(Ext-B/C/D/E/F/G):放在最前面优先匹配
+      (set-fontset-font t
+                        '(#x20000 . #x3FFFF)
+                        (font-spec :family "SimSun-ExtB" :size 24)
+                        nil
+                        'prepend))))
+
+;; 触发时机(关键,别改回 after-setting-font-hook):
+;; 上面第 21 行用 set-face-attribute 设 default 字体,【不会】触发 after-setting-font-hook
+;; (那个 hook 只由 set-frame-font 触发——Doom 设字体正好走 set-frame-font,所以老配置里
+;;  挂 after-setting-font-hook 能生效;vanilla 普通 GUI 启动不走 set-frame-font,hook 空挂,
+;;  fontset 从没被改 → 汉字回退到 fontconfig 默认中文字体)。
+;; 故改为:立即主动调用一次(非 daemon 的初始 GUI 帧)+ 挂 after-make-frame-functions
+;; (daemon/emacsclient 及后续新建帧兜底;非图形帧自动跳过)。
+(add-hook 'after-make-frame-functions #'my-cjk-font)
+(my-cjk-font)
 
 ;; ---------- modeline:内置轻量 + minions 收纳 minor-mode ----------
 (use-package minions
@@ -136,7 +147,7 @@
 (defun my-pulse-line (&rest _)
   (pulse-momentary-highlight-one-line (point)))
 (dolist (cmd '(scroll-up-command scroll-down-command
-               recenter-top-bottom other-window))
+				 recenter-top-bottom other-window))
   (advice-add cmd :after #'my-pulse-line))
 
 (provide 'init-ui)

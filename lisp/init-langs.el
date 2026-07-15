@@ -18,6 +18,28 @@
 (use-package rainbow-mode
   :hook (prog-mode . rainbow-mode))
 
+;; ==================== rainbow-delimiters(源 config.el:1559-1582 + packages.el:267)====================
+;; 按嵌套深度给括号着色。prog-mode 全局开;LaTeX-mode 也开(源同款)。
+;; 注:treesit 主模式(js/ts/tsx-ts-mode)里,init-lsp 的 my/enable-rainbow-delimiters-for-ts
+;; 会先从 treesit 高亮特性剔除 bracket/delimiter,让本包接管着色——两处配套,缺一则无效。
+(use-package rainbow-delimiters
+  :hook ((prog-mode  . rainbow-delimiters-mode)
+         (LaTeX-mode . rainbow-delimiters-mode))
+  :config
+  (setq rainbow-delimiters-max-face-count 8
+        rainbow-delimiters-outermost-only-face-count nil)
+  ;; 源 1568-1582:Emacs 30 下深度 > max-face-count 会传入 nil depth 触发崩溃。
+  ;; advice 把超限深度钳到 max-face-count,避免报错。
+  (defun my-rainbow-delimiters-fix-nil-depth-a (orig-fun depth match loc)
+    "Prevent `rainbow-delimiters' from crashing on extreme depths."
+    (let ((max-faces (and (boundp 'rainbow-delimiters-max-face-count)
+                          rainbow-delimiters-max-face-count)))
+      (if (and max-faces (> depth max-faces))
+          (funcall orig-fun max-faces match loc)
+        (funcall orig-fun depth match loc))))
+  (advice-add 'rainbow-delimiters-default-pick-face
+              :around #'my-rainbow-delimiters-fix-nil-depth-a))
+
 ;; ==================== ESS(R 统计;源 config.el:915-1050)====================
 ;; R 操作符快捷插入(照抄源 tide-insert-* defun;顶层定义,便于键位符号解析)。
 (defun tide-insert-pipe ()
