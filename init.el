@@ -11,7 +11,7 @@
 (require 'init-vc)
 (require 'init-lsp)
 (require 'init-org)
-;; (require 'init-latex)
+(require 'init-latex)
 ;; (require 'init-langs)
 ;; (require 'init-chinese)
 ;; (require 'init-tools)
