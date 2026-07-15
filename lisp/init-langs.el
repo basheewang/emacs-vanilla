@@ -77,8 +77,8 @@
           (ess-fl-keyword:=            . t)
           (ess-R-fl-keyword:F&T        . t)
           (ess-R-fl-keyword:%op%       . t))))
-;; 注:源 1001 的 set-popup-rule!(R 窗口靠左 0.38)是 Doom popup 专有,
-;;     留到 T13 用 popper 复刻,此处先不处理。
+;; 注:源 1001 的 set-popup-rule!(R 窗口靠左 0.38)已在 init-nav 用
+;;     display-buffer-alist 复刻(常驻左侧窗,非 popper 底部弹窗),此处不处理。
 
 ;; 源 1023-1049:ESS 键位(map! → keymap-set)。ess-r-mode-map 与 inferior-ess-r-mode-map
 ;; 都由 ess-r-mode.el 提供,统一在其 feature 加载后绑定。

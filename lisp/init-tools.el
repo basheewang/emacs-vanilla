@@ -59,6 +59,22 @@
 (use-package vterm
   :commands (vterm vterm-other-window))
 
+;; ==================== 终端:ghostel(libghostty-vt;用户新增,非 Doom 迁移)====================
+;; 基于 Ghostty 的 VT 引擎的终端模拟器:真彩色、Kitty 键盘/图形协议、超链接、
+;; bash/zsh/fish/nushell shell 集成。原生模块首次使用时自动下载预编译版本
+;; (免 cmake 编译,不同于 vterm)。要求 Emacs ≥28.1 + 动态模块支持。
+;;
+;; :files 必须照搬上游 MELPA recipe——只留 lisp/*.el(曾试过)会漏掉 etc/ 里的
+;; terminfo 与原生模块下载所需的 src/vendor/build.zig*,导致 spawn 时模块为 nil、
+;; 并告警 "Bundled terminfo not found"。elpaca 的 :defaults 已含 lisp/*.el(会把
+;; ghostel.el 平铺上 load-path),这里在其上追加运行期资源目录。
+;; 入口:M-x ghostel。默认不绑键(与 vterm 一致,避免抢占 C-x m/compose-mail)。
+(use-package ghostel
+  :ensure (:host github :repo "dakra/ghostel"
+           :files (:defaults "etc" "src" "vendor"
+                             "build.zig" "build.zig.zon" "symbols.map"))
+  :commands (ghostel))
+
 ;; ==================== Copilot(源 config.el:1532-1545 + packages.el:255)====================
 ;; 注:copilot 依赖 track-changes ≥1.4,已在 init-core 里提前装好并激活
 ;; (避免内置 1.2 先被 eglot 等加载而告警),此处直接用即可。

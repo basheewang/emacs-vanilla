@@ -90,5 +90,41 @@
 (use-package avy
   :init (keymap-global-set "C-c h" #'avy-goto-char))
 
+;; ==================== popper:弹窗窗口管理(替代 Doom :ui popup 模块)====================
+;; Doom 的 popup 模块把 *Help*/*compilation*/*Warnings*/REPL 等临时缓冲区收进受管
+;; 弹窗、一键开合。vanilla 用 popper 复刻:把这些缓冲区标记为 popup(底部弹出),
+;;   C-`   开/合最近弹窗     M-`  在多个弹窗间循环     C-M-`  切换当前窗是否算弹窗
+;; 注:C-` 用的是反引号(grave),与输入法切换键 C-\(反斜杠)不冲突。
+(use-package popper
+  :bind (("C-`"   . popper-toggle)
+         ("M-`"   . popper-cycle)
+         ("C-M-`" . popper-toggle-type))
+  :init
+  (setq popper-reference-buffers
+        '("\\*Messages\\*"
+          "\\*Warnings\\*"
+          "\\*Compile-Log\\*"
+          "\\*Async Shell Command\\*"
+          "Output\\*$"                      ; *Shell Command Output* 等以 Output* 结尾者
+          help-mode
+          compilation-mode
+          flymake-diagnostics-buffer-mode
+          "^\\*eldoc"
+          "\\*xref\\*"
+          "\\*vterm\\*"))
+  (popper-mode 1)
+  (popper-echo-mode 1))                      ; echo area 提示当前有哪些弹窗
+
+;; -------- ESS R 控制台:靠左常驻 0.38 宽(源 config.el:1001 set-popup-rule! 的复刻)--------
+;; 原 Doom 规则 :side 'left :size 0.38 :select nil :ttl nil :quit nil。R 进程窗是
+;; 「常驻侧窗」而非底部临时弹窗,故不交给 popper,用 display-buffer-alist 精确复刻:
+;; 靠左侧窗、占 0.38 宽、不抢焦点(display-buffer 默认就不 select,对应 :select nil)。
+(add-to-list 'display-buffer-alist
+             '("^\\*R.*\\*$"
+               (display-buffer-in-side-window)
+               (side . left)
+               (slot . 0)
+               (window-width . 0.38)))
+
 (provide 'init-nav)
 ;;; init-nav.el ends here
