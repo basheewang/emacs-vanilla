@@ -53,6 +53,15 @@
 (elpaca-wait)
 (require 'no-littering)
 
+;; ---------- track-changes 提前升级(为 copilot,见 init-tools)----------
+;; Emacs 30 内置 track-changes 1.2,而 copilot 要 ≥1.4。若等到 init-tools 才装,
+;; eglot 等更早的包会先把内置 1.2 require 进内存,elpaca 激活 1.4 时就会告警
+;; "track-changes loaded before Elpaca activation",且本会话实际跑的仍是 1.2。
+;; 故在此(任何用它的包之前)把它移出 elpaca 内置忽略名单、显式安装并 elpaca-wait 激活。
+(setq elpaca-ignored-dependencies (delq 'track-changes elpaca-ignored-dependencies))
+(elpaca track-changes)
+(elpaca-wait)
+
 ;; auto-save 文件也塞进 var/(no-littering 已处理 auto-save-list、backups 关闭)
 (setq auto-save-file-name-transforms
       `((".*" ,(no-littering-expand-var-file-name "auto-save/") t)))

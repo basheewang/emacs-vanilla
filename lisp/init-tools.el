@@ -1,0 +1,177 @@
+;;; init-tools.el --- 词典/翻译/PDF/AI/终端/SVG 标签等工具 -*- lexical-binding: t; -*-
+
+;; ★★ 本模块外部依赖最多,按需在 VM 上装(不装的功能不影响其余):
+;;   pdf-tools : poppler-glib + base-devel(首次编译 epdfinfo)
+;;   vterm     : cmake + libvterm + base-devel(首次编译模块)
+;;   copilot   : nodejs(copilot language server)
+;;   sdcv      : sdcv + StarDict 词典(~/.local/share/stardict/dic)
+;;   chatgpt-shell/gptel : curl + 对应 API key 环境变量(DEEPSEEK_API_KEY 等)
+;;   agent-shell/claude-code-ide : 对应 CLI/ACP agent(claude 等)
+
+;; ==================== 词典:sdcv(源 config.el:1383-1405 + packages.el:189)====================
+;; 键位 C-c d / C-c D 已在 init-editing 登记,这里装包让命令可解析。
+(use-package sdcv
+  :ensure (:host github :repo "manateelazycat/sdcv")
+  :commands (sdcv-search-pointer sdcv-search-pointer+)
+  :config
+  ;; 源 1387-1392:强制 UTF-8,避免 sdcv 子进程按非 UTF-8 locale 解析中文乱码
+  (setenv "LANG" "en_US.UTF-8")
+  (setenv "LC_ALL" "en_US.UTF-8")
+  (setq default-process-coding-system '(utf-8 . utf-8))
+  (add-to-list 'process-coding-system-alist '("sdcv" . (utf-8 . utf-8)))
+  ;; 源 1395:StarDict 词典总目录
+  (setq sdcv-dictionary-data-dir (expand-file-name "~/.local/share/stardict/dic"))
+  ;; 源 1400-1404:sdcv-search-pointer 用的精简词典(一瞥即懂)
+  (setq sdcv-dictionary-simple-list
+        '("21世纪英汉汉英双向词典"
+          "懒虫简明英汉词典")))
+
+;; ==================== 词典:bing-dict(源 packages.el:64;键位 C-c b 见 init-editing)====================
+(use-package bing-dict
+  :commands (bing-dict-brief))
+
+;; ==================== 翻译:google-translate(源 packages.el:240;键位 C-c y 见 init-editing)====================
+;; 源里 after! google-translate 是注释的,无自定义;仅登记命令。
+(use-package google-translate
+  :ensure (:host github :repo "atykhonov/google-translate")
+  :commands (google-translate-at-point google-translate-query-translate))
+
+;; ==================== PDF:pdf-tools + pdffontetc(源 config.el:1517-1529 + packages.el:248)====================
+(use-package pdf-tools
+  :mode ("\\.pdf\\'" . pdf-view-mode)
+  :config
+  (pdf-tools-install :no-query))     ; 首次会编译/检测 epdfinfo(需 poppler-glib)
+
+;; pdffontetc:查看 PDF 字体/元数据(源 1517-1528)
+(use-package pdffontetc
+  :ensure (:host github :repo "emacsomancer/pdffontetc")
+  :after pdf-tools
+  :config
+  (defun pdffontetc-extra-keys ()
+    "Set some additional keybindings in PDF-Tools for pdffontetc info functions."
+    (local-set-key (kbd "O") #'pdffontetc-display-metadata-org-style)     ; 元数据
+    (local-set-key (kbd "T") #'pdffontetc-display-font-information)        ; 字体(F 已被占)
+    (local-set-key (kbd "U") #'pdffontetc-display-combined-metadata-and-font-info)) ; 合并
+  (add-hook 'pdf-view-mode-hook #'pdffontetc-extra-keys))
+
+;; ==================== 终端:vterm(源 Doom :term 模块,零自定义)====================
+;; 裸安装,首次需编译动态模块(cmake + libvterm)。
+(use-package vterm
+  :commands (vterm vterm-other-window))
+
+;; ==================== Copilot(源 config.el:1532-1545 + packages.el:255)====================
+;; 注:copilot 依赖 track-changes ≥1.4,已在 init-core 里提前装好并激活
+;; (避免内置 1.2 先被 eglot 等加载而告警),此处直接用即可。
+;; 接受 copilot 补全,未命中回落 company。注:M-o 仅在补全浮层显示时于
+;; copilot-completion-map 生效,与 init-editing 的 hideshow M-o 前缀不冲突(作用域不同)。
+(use-package copilot
+  :ensure (:host github :repo "copilot-emacs/copilot.el" :files ("*.el"))
+  :hook (prog-mode . copilot-mode)
+  :bind (:map copilot-completion-map
+              ("M-p" . copilot-accept-completion)
+              ("M-o" . copilot-accept-completion-by-word))
+  :config
+  (add-to-list 'copilot-indentation-alist '(prog-mode 2))
+  (add-to-list 'copilot-indentation-alist '(org-mode 2))
+  (add-to-list 'copilot-indentation-alist '(text-mode 2))
+  (add-to-list 'copilot-indentation-alist '(clojure-mode 2))
+  (add-to-list 'copilot-indentation-alist '(emacs-lisp-mode 2)))
+
+;; ==================== gptel(源 config.el:1696-1702)====================
+;; 注:Doom packages.el 里 gptel 是注释的(当年未装、配置休眠)。此处从 MELPA 激活;
+;; 若不想用,注释掉即可。DeepSeek 后端读环境变量 DEEPSEEK_API_KEY。
+(use-package gptel
+  :defer t
+  :config
+  (setq gptel-model 'deepseek-reasoner
+        gptel-backend (gptel-make-deepseek "DeepSeek"
+                        :stream t
+                        :key (getenv "DEEPSEEK_API_KEY"))))
+
+;; ==================== chatgpt-shell 全家桶(源 config.el:328-352 + packages.el:95-103,315)====================
+(use-package shell-maker :defer t)     ; chatgpt-shell / agent-shell 的公共依赖(MELPA)
+
+(use-package chatgpt-shell
+  :ensure (:host github :repo "xenodium/chatgpt-shell")
+  :defer t
+  :config
+  (setq chatgpt-shell-deepseek-key (getenv "DEEPSEEK_API_KEY"))
+  (setq chatgpt-shell-google-key   (getenv "GEMINI_API_KEY"))
+  (setq chatgpt-shell-system-prompt
+        "You are an expert AI assistant and senior developer.
+Provide concise, accurate, and direct answers without unnecessary pleasantries.
+Output code in clean blocks.")
+  (require 'ob-chatgpt-shell)
+  (ob-chatgpt-shell-setup))
+
+(use-package ob-chatgpt-shell
+  :ensure (:host github :repo "xenodium/ob-chatgpt-shell" :files ("*.el" "README.ORG"))
+  :after chatgpt-shell)
+
+;; ==================== agent-shell(源 config.el:1945-1955 + packages.el:320)====================
+(use-package agent-shell
+  :ensure (:host github :repo "xenodium/agent-shell")
+  :defer t
+  :config
+  (setq agent-shell-anthropic-authentication
+        (agent-shell-anthropic-make-authentication :login t))
+  (setq agent-shell-google-authentication
+        (agent-shell-google-make-authentication :login t))
+  (setq agent-shell-qwen-authentication
+        (agent-shell-qwen-make-authentication :login t)))
+
+;; ==================== claude-code-ide(源 config.el:1996-2003 + packages.el:344)====================
+(use-package claude-code-ide
+  :ensure (:host github :repo "manzaltu/claude-code-ide.el")
+  :defer t
+  :commands (claude-code-ide-menu)
+  :init
+  (keymap-global-set "C-c C-'" #'claude-code-ide-menu))
+
+;; ==================== svg-tag-mode(源 config.el:1705-1747 + packages.el:181,187)====================
+(use-package svg-lib
+  :ensure (:host github :repo "rougier/svg-lib"))
+
+(use-package svg-tag-mode
+  :hook ((prog-mode . svg-tag-mode)
+         (org-mode  . svg-tag-mode))
+  :config
+  (require 'svg-lib)                    ; 确保 svg-lib-tag 可用
+  (defconst date-re "[0-9]\\{4\\}-[0-9]\\{2\\}-[0-9]\\{2\\}")
+  (defconst time-re "[0-9]\\{2\\}:[0-9]\\{2\\}")
+  (defconst day-re "[a-zA-Z]\\{3\\}")
+  (defconst user-re "[A-Za-z0-9_]+")
+  (setq svg-tag-tags
+        `(
+          ;; 核心关键字标签
+          ("TODO" . ((lambda (tag)
+                       (svg-lib-tag tag nil :stroke 0 :margin 0 :background "#FFB86C" :foreground "#282A36"))))
+          ("FIXME" . ((lambda (tag)
+                        (svg-lib-tag tag nil :stroke 0 :margin 0 :background "#FF5555" :foreground "#F8F8F2"))))
+          ("BUG" . ((lambda (tag)
+                      (svg-lib-tag tag nil :stroke 0 :margin 0 :background "#FF5555" :foreground "#F8F8F2"))))
+          ("DONE" . ((lambda (tag)
+                       (svg-lib-tag tag nil :stroke 0 :margin 0 :background "#50FA7B" :foreground "#282A36"))))
+          ("NOTE" . ((lambda (tag)
+                       (svg-lib-tag tag nil :stroke 0 :margin 0 :background "#8BE9FD" :foreground "#282A36"))))
+          ("DEADLINE" . ((lambda (tag)
+                           (svg-lib-tag tag nil :stroke 0 :margin 0 :background "#FBAAFF" :foreground "#282A36"))))
+          ;; 动态捕获:TODO(Chen): 形式
+          ("\\(TODO\\)(\\([a-zA-Z0-9_]+\\)):" .
+           ((lambda (tag)
+              (svg-lib-tag "TODO" nil :stroke 0 :margin 0 :background "#FFB86C" :foreground "#282A36"))
+            (lambda (tag)
+              (svg-lib-tag tag nil :stroke 0 :margin 0 :background "#6272A4" :foreground "#F8F8F2"))))
+          ;; 动态捕获:<日期> → 日历样式标签
+          (,(format "\\(<%s>\\)" date-re) .
+           ((lambda (tag)
+              (svg-lib-tag tag nil :stroke 0 :margin 0 :padding 1 :background "#BD93F9" :foreground "#F8F8F2"))))
+          )))
+
+;; ==================== focus(源 packages.el:259;无自定义配置)====================
+(use-package focus
+  :ensure (:host github :repo "larstvei/Focus")
+  :commands (focus-mode focus-read-only-mode))
+
+(provide 'init-tools)
+;;; init-tools.el ends here

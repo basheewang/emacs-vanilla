@@ -14,7 +14,7 @@
 (require 'init-latex)
 (require 'init-langs)
 (require 'init-chinese)
-;; (require 'init-tools)
+(require 'init-tools)
 
 ;; 收敛 GC(启动期在 early-init 抬高)
 (add-hook 'emacs-startup-hook
