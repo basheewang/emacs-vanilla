@@ -15,3 +15,6 @@ etc/
 
 # custom el files
 custom.el
+
+# html file for preview usage
+README.html

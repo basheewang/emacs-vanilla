@@ -29,4 +29,41 @@
    (convert-standard-filename
     (expand-file-name "var/eln-cache/" user-emacs-directory))))
 
+;; ============================================================================
+;; 配置加载序列(备忘)
+;; ============================================================================
+;; Emacs 固定先读 early-init.el,再读 init.el。init.el 里 (require 'init-*)
+;; 按书写顺序【同步、自上而下】加载 lisp/ 下各模块,最后收敛 GC、加载 custom.el。
+;;
+;;   early-init.el        ← 最早(GUI/包系统之前):GC 抬高、关 package.el、
+;;                          scratch→fundamental、去 toolbar/scrollbar/menubar、
+;;                          native-comp 缓存重定向
+;;        │
+;;        ▼
+;;   init.el              ← 主入口:load-path 加 lisp/,依次 require:
+;;        1. init-core        ← 必须第一:elpaca 引导 + use-package +
+;;                              no-littering,含 elpaca-wait 阻塞等队列就绪
+;;        2. init-ui
+;;        3. init-completion
+;;        4. init-editing
+;;        5. init-nav
+;;        6. init-vc
+;;        7. init-lsp
+;;        8. init-org
+;;        9. init-latex
+;;        10. init-langs
+;;        11. init-chinese
+;;        12. init-tools
+;;      · emacs-startup-hook:GC 收敛回 64MB / 0.1
+;;      · 加载 custom.el(custom-file)
+;;
+;; 两点非线性:
+;;   (1) init-core 必须第一 —— 引导 elpaca、开 elpaca-use-package-mode、装
+;;       no-littering 并 elpaca-wait 阻塞;后续模块才能安全用 use-package。
+;;   (2) require 顺序 ≠ 包真正加载完的顺序 —— elpaca 是异步队列,use-package 只是
+;;       登记任务,真正编译/:config 多在 after-init-hook 触发 elpaca-process-queues
+;;       之后跑(除非 :demand / elpaca-wait 强制同步)。查实际次序:C-h e 看
+;;       *Messages*,或 M-x elpaca-log 看队列事件。
+;; ============================================================================
+
 ;;; early-init.el ends here

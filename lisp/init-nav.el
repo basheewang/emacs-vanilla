@@ -1,7 +1,85 @@
 ;;; init-nav.el --- project, dired/dirvish, ibuffer, which-key, avy -*- lexical-binding: t; -*-
 
 ;; ==================== project.el(替代 doom-project-root/projectile)====================
+;; ----------------------------------------------------------------------------
+;; 打开/使用项目的正确姿势(备忘)
+;; ----------------------------------------------------------------------------
+;; project.el 靠 VCS 根(.git)识别项目,但只在【已知列表】(project-list-file,
+;; no-littering 收在 var/…/projects)里的项目间切换。先让 repo 入库,再 C-x p p。
+;;
+;; 让 repo 入库的三种方式:
+;;   · 单个新 repo:C-x C-f 打开该 repo 里任意文件 → 自动上溯 .git 记住它
+;;   · 批量注册  :M-x project-remember-projects-under 输 ~/code(repo 的父目录)
+;;   · 直接指定  :C-x p p 时在 minibuffer 选/输目录路径
+;;   · 移除      :M-x project-forget-project / project-forget-projects-under
+;;
+;; 日常操作(C-x p 前缀 = project-prefix-map;★ 为本配置改过的项):
+;;   C-x p p   project-switch-project     选项目→弹动作菜单(内容=project-switch-commands)
+;;   C-x p f   project-find-file          项目内模糊找文件(最常用)
+;;   C-x p d   project-find-dir / dired
+;;   C-x p D   project-dired              开项目根 dired(dirvish 接管)
+;;   C-x p g   consult-ripgrep         ★ 项目内正则搜(实时预览);原 project-find-regexp
+;;   C-x p b   consult-project-buffer  ★ 项目 buffer + 最近文件;原 project-switch-to-buffer
+;;   C-x p r   project-query-replace-regexp
+;;   C-x p c   my/project-compile      ★ 按项目类型智能编译;覆盖 project-compile
+;;   C-x p t   my/project-test         ★ 按项目类型跑测试
+;;   C-x p u   my/project-run          ★ 按项目类型运行(u = rUn)
+;;   C-x p e   project-eshell
+;;   C-x p m   ghostel                 ★ init-tools 里加(project-prefix-map "m")
+;;
+;; 典型流程:首次 C-x C-f 开该 repo 任一文件(入库)→ 之后 C-x p p 选它 →
+;;           菜单按 f 找文件 / g ripgrep / m 开终端。前提:系统装了 rg。
+;; ----------------------------------------------------------------------------
 (require 'project)
+
+;; -------- consult 强化 project.el --------
+;; consult-ripgrep/consult-project-buffer 会用 consult-project-function 自动锁定到
+;; 当前项目根,故直接接进 project-prefix-map 即为项目范围搜索/切 buffer。
+;;   C-x p g → consult-ripgrep(实时、跳转预览)取代 project-find-regexp
+;;   C-x p b → consult-project-buffer(项目 buffer + 最近文件)取代 project-switch-to-buffer
+(keymap-set project-prefix-map "g" #'consult-ripgrep)
+(keymap-set project-prefix-map "b" #'consult-project-buffer)
+;; C-x p p 选完项目后的动作菜单同步:grep 换 consult 版,追加"项目 buffer"项。
+;; (放行 init-tools 里 ghostel 的 add-to-list —— 那在本模块之后 append,互不冲突)
+(let ((cell (assq 'project-find-regexp project-switch-commands)))
+  (when cell (setcar cell 'consult-ripgrep) (setcar (cdr cell) "Ripgrep")))
+(add-to-list 'project-switch-commands '(consult-project-buffer "Project buffer") t)
+
+;; -------- 轻量"项目类型感知"编译/测试/运行(补 project.el 唯一明显缺口)--------
+;; 按项目根的标记文件判定类型,取对应命令,在项目根跑 `compile'(命令可在
+;; minibuffer 里现改,比如临时加个测试过滤)。要支持新语言就往下表加一条即可;
+;; 命中多条时按表序取第一条。这是 projectile 的 compile/test/run 能力的极简替身。
+(defvar my/project-command-alist
+  ;; (根标记文件 . (:compile CMD :test CMD :run CMD));CMD 为 nil 表示该任务留空待输
+  '(("Cargo.toml"     . (:compile "cargo build"        :test "cargo test"           :run "cargo run"))
+    ("go.mod"         . (:compile "go build ./..."     :test "go test ./..."        :run "go run ."))
+    ("package.json"   . (:compile "npm run build"      :test "npm test"             :run "npm start"))
+    ("pyproject.toml" . (:compile nil                  :test "pytest"               :run nil))
+    ("CMakeLists.txt" . (:compile "cmake --build build" :test "ctest --test-dir build" :run nil))
+    ("Makefile"       . (:compile "make"               :test "make test"            :run "make run")))
+  "项目根标记文件 → 各任务(:compile/:test/:run)默认命令.")
+
+(defun my/project--command (task)
+  "返回当前项目 TASK(:compile/:test/:run)的默认命令;未命中返回 nil."
+  (let* ((root (project-root (project-current t)))
+         (hit (seq-find (lambda (pair)
+                          (file-exists-p (expand-file-name (car pair) root)))
+                        my/project-command-alist)))
+    (and hit (plist-get (cdr hit) task))))
+
+(defun my/project-run-task (task)
+  "在项目根按类型跑 TASK;命令预填后可在 minibuffer 里改."
+  (let ((default-directory (project-root (project-current t))))
+    (compile (read-shell-command (format "%s: " (substring (symbol-name task) 1))
+                                 (my/project--command task)))))
+
+(defun my/project-compile () "按项目类型编译." (interactive) (my/project-run-task :compile))
+(defun my/project-test    () "按项目类型跑测试." (interactive) (my/project-run-task :test))
+(defun my/project-run     () "按项目类型运行." (interactive) (my/project-run-task :run))
+
+(keymap-set project-prefix-map "c" #'my/project-compile)  ; 覆盖 project-compile:智能编译
+(keymap-set project-prefix-map "t" #'my/project-test)     ; 跑测试
+(keymap-set project-prefix-map "u" #'my/project-run)      ; 运行(u = rUn,避开已占键)
 
 ;; ==================== nerd-icons 图标基座 ====================
 (use-package nerd-icons)   ; 提供 nerd-icons-insert(C-x 8 n)及 dired/ibuffer 图标

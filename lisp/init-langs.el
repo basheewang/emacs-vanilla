@@ -150,9 +150,33 @@
 
 ;; ==================== Markdown + Pandoc(源 config.el:1966-1972)====================
 ;; pandoc-mode 挂在 markdown-mode 上,故先装 markdown-mode。
+;;
+;; ── 预览用法 ─────────────────────────────────────────────────────────────
+;; markdown-command 指定"md→HTML"的转换器(这里用 pandoc,GFM 风味 + 完整文档),
+;; markdown-mode 内置的预览命令都靠它。零新包:
+;;   C-c C-c l   markdown-live-preview-mode:右侧 eww 窗口实时渲染,保存即刷新;再按关闭
+;;   C-c C-c v   markdown-preview:转一次并用 eww 打开(看完即走,不实时)
+;; 注:eww 是文本级渲染——标题/列表/表格/链接 OK,但无 CSS 花样、不跑 JS、代码块无高亮。
+;; 渲染任意 .html:M-x eww-open-file;或(若 Emacs 编译了 xwidgets,M-: (featurep
+;; 'xwidget-internal) 返回 t)用 M-x xwidget-webkit-browse-url 输 file:///路径.html。
+;;
+;; ── 方案 C(备选,未启用):grip-mode = GitHub 一模一样的保真渲染 ─────────────
+;; eww 只是近似。想要与 GitHub 网页完全一致(GFM 表格/任务列表/代码高亮/emoji),
+;; 用 grip(GitHub 官方渲染,本地起服务)。慢 VM 上较重(常驻 Python + WebKit),
+;; 按需再开启:
+;;   Arch VM 里先装:pipx install grip   (或 pip install --user grip)
+;;   然后加进 packages/config:
+;;     (use-package grip-mode
+;;       :hook ((markdown-mode gfm-mode org-mode) . grip-mode)
+;;       :custom (grip-preview-use-webkit t))   ; t=xwidget 内嵌;nil=外部浏览器
+;;   用 M-x grip-mode 切换。
+;; ─────────────────────────────────────────────────────────────────────────
 (use-package markdown-mode
   :mode (("\\.md\\'"       . markdown-mode)
-         ("\\.markdown\\'" . markdown-mode)))
+         ("\\.markdown\\'" . markdown-mode))
+  :custom
+  ;; md→HTML 转换器:pandoc 转 GitHub 风味;--standalone 出完整文档,eww 才好渲染标题/表格
+  (markdown-command "pandoc --from=gfm --to=html5 --standalone --metadata title=preview"))
 
 (use-package pandoc-mode
   :hook ((markdown-mode . pandoc-mode)
