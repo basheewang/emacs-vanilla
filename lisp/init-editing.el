@@ -4,6 +4,14 @@
 (electric-pair-mode 1)
 (show-paren-mode 1)
 
+;; ==================== 缩进:elisp 保存时整理缩进(用空格,不用 Tab)====================
+(defun my/elisp-reindent-on-save ()
+  "Reindent an Emacs Lisp buffer with spaces before saving."
+  (when (derived-mode-p 'emacs-lisp-mode 'lisp-data-mode)
+    (setq-local indent-tabs-mode nil)
+    (indent-region (point-min) (point-max))))
+(add-hook 'before-save-hook #'my/elisp-reindent-on-save)
+
 ;; ==================== 全局快捷键(源 config.el:133-154)====================
 ;; 注:部分命令(bing-dict/sdcv/google-translate/nerd-icons-insert)由后续模块(T5/T12)
 ;;     提供,绑定符号先在此登记,对应包加载后即生效。

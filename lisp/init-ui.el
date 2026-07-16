@@ -7,8 +7,33 @@
 ;; ---------- 行号 ----------
 ;; 只在文件类缓冲区显示,避免 dashboard/vterm/特殊缓冲区被污染(比 global 模式干净)
 (setq display-line-numbers-type t)
+(setq-default display-line-numbers-width 3        ; 最小 3 位即可
+              display-line-numbers-widen t
+              display-line-numbers-grow-only t)   ; 位数增长后不回缩,滚动时正文不左右跳
+
+;; 把行号面板钉死成等宽,免疫任何 variable-pitch / mixed-pitch 重映射
+(set-face-attribute 'line-number nil
+                    :inherit 'default :family "IosevkaTerm Nerd Font Mono")
+(set-face-attribute 'line-number-current-line nil
+                    :inherit 'default :family "IosevkaTerm Nerd Font Mono")
+
 (dolist (hook '(prog-mode-hook text-mode-hook conf-mode-hook))
   (add-hook hook #'display-line-numbers-mode))
+
+;; ---------- 光标 ----------
+;; ---------- 终端(-nw)光标:cursor-type 在 tty 无效,用 DECSCUSR 让终端画方块 ----------
+(defun my/tty-cursor-box ()
+  "2 means steady block cursor, 6 means steady bar cursor."
+  (send-string-to-terminal "\e[2 q"))   ; 2 = 稳定方块
+(defun my/tty-cursor-bar ()
+  "6 means steady bar cursor, 2 means steady block cursor."
+  (send-string-to-terminal "\e[6 q"))   ; 6 = 稳定竖线(退出时还原)
+(unless (display-graphic-p)
+  (add-hook 'tty-setup-hook       #'my/tty-cursor-box)   ; 每个 tty frame 建立时设置
+  (add-hook 'kill-emacs-hook      #'my/tty-cursor-bar)   ; 退出 Emacs 时还原,免得终端一直是方块
+  (my/tty-cursor-box))                                    ; 当前 frame 立即生效
+
+(blink-cursor-mode -1)               ; Doom 默认不闪烁;想闪就删掉这行
 
 ;; ---------- 当前行高亮(Doom 默认开的 global-hl-line-mode)----------
 (global-hl-line-mode 1)
@@ -176,9 +201,11 @@
 
 ;; ---------- pulse 替代 nav-flash:大跳转时高亮当前行 ----------
 (defun my-pulse-line (&rest _)
+  "Pulse the current line after certain commands."
   (pulse-momentary-highlight-one-line (point)))
-(dolist (cmd '(scroll-up-command scroll-down-command
-				 recenter-top-bottom other-window))
+(dolist (cmd '(scroll-up-command
+               scroll-down-command
+               recenter-top-bottom other-window))
   (advice-add cmd :after #'my-pulse-line))
 
 (provide 'init-ui)
