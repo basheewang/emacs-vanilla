@@ -19,6 +19,7 @@
 ;; org 用 Emacs 30.2 内置版(:ensure nil),避免再引入内置包版本漂移(同 transient 那类坑)。
 (use-package org
   :ensure nil
+  :defer t                                ; 延迟到首次打开 .org 才加载,连带整条 :after org 链
   :config
   (setq org-log-done t
         org-startup-folded t

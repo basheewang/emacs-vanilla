@@ -45,6 +45,10 @@
 (elpaca elpaca-use-package (elpaca-use-package-mode))
 (setq use-package-always-ensure t)
 
+;; ===== 临时启动诊断(测完删):记录每个 use-package 的 :init/:config/加载耗时 =====
+;; 之后 M-x use-package-report,再按 S 按耗时排序。
+;; (setq use-package-compute-statistics t)
+
 ;; no-littering:把状态文件收进 var/、配置数据收进 etc/,保持根目录整洁。
 ;; 必须在启用 savehist/recentf/save-place 等模式前 require,好让它先设好各文件路径。
 (use-package no-littering :ensure t :demand t)

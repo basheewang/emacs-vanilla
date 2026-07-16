@@ -100,8 +100,10 @@
 
 ;; ==================== yasnippet ====================
 (use-package yasnippet
-  :init (yas-global-mode 1)
-  :custom (yas-snippet-dirs (list (expand-file-name "snippets" user-emacs-directory))))
+  ;; 延迟:首次进入 prog/text/conf 模式才加载并扫描片段(替代启动即跑的 yas-global-mode)。
+  :hook ((prog-mode text-mode conf-mode) . yas-minor-mode)
+  :custom (yas-snippet-dirs (list (expand-file-name "snippets" user-emacs-directory)))
+  :config (yas-reload-all))
 (use-package yasnippet-snippets :after yasnippet)  ; 社区常用片段集(可按需删)
 
 ;; ==================== stripspace(源 config.el:1637-1642):保存前删行尾空白 ====================

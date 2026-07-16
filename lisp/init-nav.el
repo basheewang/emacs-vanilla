@@ -19,6 +19,13 @@
         dired-auto-revert-buffer t                                 ; 进入即自动刷新
         dired-kill-when-opening-new-dired-buffer t))               ; 不堆积 dired buffer
 
+;; dired-omit-mode(来自内置 dired-x):进入 dired 即隐藏"无趣"文件。
+;; 挂到 dired-mode-hook 会顺带把 dired-x 自动加载进来。默认只藏 .#lock/自动保存及 . .. ;
+;; 下面扩到把所有点开头文件也藏起来(保留 . .. 由 ls 处理);C-x M-o 可临时切显隐。
+(add-hook 'dired-mode-hook #'dired-omit-mode)
+(with-eval-after-load 'dired-x
+  (setq dired-omit-files (concat dired-omit-files "\\|\\`[.].+\\'")))
+
 (use-package dirvish
   :init (dirvish-override-dired-mode)
   :custom
@@ -42,7 +49,8 @@
   (keymap-set dirvish-mode-map "M-t" #'dirvish-layout-toggle)  ; M-t 切换右侧预览
   (keymap-set dirvish-mode-map "s" #'dirvish-quicksort)        ; s:多种排序(name/size/time/ext)
   (keymap-set dirvish-mode-map "TAB" #'dirvish-subtree-toggle) ; TAB:展开/折叠子目录树
-  (keymap-set dirvish-mode-map "z" #'my/dired-du-at-point))    ; z:算光标处文件夹递归大小
+  (keymap-set dirvish-mode-map "z" #'my/dired-du-at-point)     ; z:算光标处文件夹递归大小
+  (keymap-set dirvish-mode-map "N" #'dirvish-narrow))          ; N:实时正则过滤(空格分词 AND);g 复原
 
 ;; ==================== ibuffer 分组 + nerd-icons(源 config.el:265-319)====================
 (keymap-global-set "C-x C-b" #'ibuffer)
