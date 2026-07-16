@@ -10,8 +10,11 @@
               (setq-local company-backends
                           '((company-capf :with company-yasnippet company-dabbrev-code)))
               (setq-local company-idle-delay 0.1)
-              ;; 保存前用 LSP 格式化(buffer-local)
-              (add-hook 'before-save-hook #'eglot-format-buffer nil t))))
+              ;; 保存前用 LSP 格式化(buffer-local)——仅当该 server 支持格式化时才挂。
+              ;; 否则无格式化能力的 server(如 markdown 的 marksman)会在存盘时报
+              ;; "Server can't format!" 并阻断保存。
+              (when (eglot-server-capable :documentFormattingProvider)
+                (add-hook 'before-save-hook #'eglot-format-buffer nil t)))))
 
 ;; ==================== flymake(内置)导航键(源 config.el:1842-1848)====================
 ;; M-g m(consult-flymake 诊断列表)已在 init-completion 绑定;这里加 flymake 内的上/下跳转。

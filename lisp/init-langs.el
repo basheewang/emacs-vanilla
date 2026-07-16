@@ -175,8 +175,74 @@
   :mode (("\\.md\\'"       . markdown-mode)
          ("\\.markdown\\'" . markdown-mode))
   :custom
-  ;; md→HTML 转换器:pandoc 转 GitHub 风味;--standalone 出完整文档,eww 才好渲染标题/表格
-  (markdown-command "pandoc --from=gfm --to=html5 --standalone --metadata title=preview"))
+  ;; md→HTML 转换器:pandoc 转 GitHub 风味;--standalone 出完整文档(含 CSS),Chrome 才好看。
+  ;; 注:eww/shr 不解析 CSS,带不带 --standalone 在 eww 里渲染一样;CSS 只对真浏览器有意义。
+  (markdown-command "pandoc --from=gfm --to=html5 --standalone --metadata title=preview")
+  :bind (:map markdown-mode-map
+              ("C-c C-c G" . my/markdown-open-in-chrome))
+  :config
+  (defun my/markdown-open-in-chrome ()
+    "导出当前 markdown 为同名 .html(带 pandoc 样式)并用 google-chrome-stable 打开.
+与 C-c C-c l(eww 文本级实时预览)互补:这个走真浏览器,保真度=Chrome。
+底层即 markdown-export-and-preview(默认 C-c C-c v),仅在本命令内把 browse-url 指向 chrome。"
+    (interactive)
+    (let ((browse-url-browser-function #'browse-url-generic)
+          (browse-url-generic-program "google-chrome-stable"))
+      (markdown-export-and-preview))))
+
+;; ── marksman:markdown 的 LSP server(补全/跳转 wiki-链接与标题、断链诊断、TOC)──
+;; 需先装二进制(非 elisp 包):
+;;   Arch:paru -S marksman-bin  (预编译,免构建;或 yay -S marksman-bin)
+;;   通用:从 github.com/artempyanykh/marksman/releases 取 marksman-linux-x64,
+;;         chmod +x 后放进 PATH(如 ~/.local/bin);daemon 模式注意 PATH 可见性。
+;; eglot 无内置注册,这里手动登记服务命令(marksman server)并让进 markdown 即启动。
+;; 未装二进制时 eglot-ensure 会报 "cannot find program marksman"(仅提示,不影响编辑);
+;; 装好后重开 .md 即生效。marksman 无格式化能力——存盘不格式化已由 init-lsp 的守卫处理。
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs
+               '((markdown-mode gfm-mode) . ("marksman" "server"))))
+(add-hook 'markdown-mode-hook #'eglot-ensure)
+
+;; ── 浏览器实时预览:编辑/保存即自动刷新 Chrome(impatient-mode + simple-httpd)──
+;; 原理:simple-httpd 起本地 HTTP 服务,impatient-mode 把当前 buffer 经过滤器转成
+;; HTML,通过长轮询推给浏览器 → Chrome 自动更新,无需手动刷新(file:// 做不到,故走
+;; http)。过滤器直接复用 markdown-command(pandoc --standalone),带 CSS,Chrome 好看。
+;; 慢 VM 注意:每次变更都会重跑一次 pandoc;卡的话就少敲多存,或临时关掉本模式。
+;; simple-httpd(repo=skeeto/emacs-web-server)与 claude-code-ide 的依赖
+;; web-server(repo=eschulte/emacs-web-server)仓库【同名】,elpaca 按 basename 建
+;; source 目录会撞名、互相破坏。故 :repo 用 (远程 . 本地) cons 指定独立本地目录名
+;; "simple-httpd" 避开冲突;并 :depth 1 + 简化 :files 规避 treeless 找不到主文件的问题。
+(use-package simple-httpd
+  :ensure (simple-httpd :host github
+                        :repo ("skeeto/emacs-web-server" . "simple-httpd")
+                        :depth 1 :files ("*.el"))
+  :defer t)
+(use-package impatient-mode :defer t)
+
+(defun my/markdown-imp-filter (buffer)
+  "impatient 过滤器:把 BUFFER 的 markdown 经 markdown-command 转成完整 HTML 输出."
+  (princ
+   (with-temp-buffer
+     (let ((tmpname (buffer-name)))
+       (set-buffer buffer)
+       (set-buffer (markdown tmpname))     ; markdown-command(pandoc --standalone)→ 完整文档
+       (buffer-string)))
+   (current-buffer)))
+
+(defun my/markdown-live-chrome ()
+  "开启当前 markdown 的 Chrome 实时预览:起 httpd + impatient,并用 chrome 打开页面.
+之后编辑/保存即自动刷新。再次运行本命令可重新聚焦/打开页面。停止:M-x impatient-mode 关闭。"
+  (interactive)
+  (unless (httpd-running-p) (httpd-start))
+  (impatient-mode 1)
+  (imp-set-user-filter #'my/markdown-imp-filter)
+  (let ((browse-url-browser-function #'browse-url-generic)
+        (browse-url-generic-program "google-chrome-stable"))
+    (browse-url (format "http://localhost:%d/imp/live/%s/"
+                        httpd-port (url-hexify-string (buffer-name))))))
+
+(with-eval-after-load 'markdown-mode
+  (keymap-set markdown-mode-map "C-c C-c L" #'my/markdown-live-chrome))  ; L=Live,自动刷新
 
 (use-package pandoc-mode
   :hook ((markdown-mode . pandoc-mode)
