@@ -86,6 +86,34 @@
 (keymap-global-set "C-;"   #'embark-act)                 ; Doom 默认 embark 键
 ;; 注:M-g x(旧 consult-lsp-diagnostics)已剔除;M-g f(consult-flycheck)移至 T7 与 flycheck 一起。
 
+;; -------- consult-ripgrep:搜索历史 + 参数/过滤语法(备忘)--------
+;;
+;; 【搜索历史】consult 的 grep/git-grep/ripgrep 共用历史变量 `consult--grep-history`。
+;;   · 当场复用:在搜索框里 M-p / M-n 上下翻历史;停在最前端时 M-n 插入光标处的词。
+;;   · 浏览全部:M-r → `consult-history`(下面绑的),用 vertico 列出历史任选。
+;;   · 跨重启:历史默认不保存,靠 savehist 持久化(下面 add 到 savehist-additional-variables)。
+;;     (consult-find/fd 的历史是另一个变量 `consult--find-history`。)
+;;
+;; 【两段式输入】异步搜索输入以 `#` 分隔(consult-async-split-style = perl):
+;;       <给 ripgrep 的模式>#<结果回来后在 Emacs 内二次过滤>
+;;   `#` 前 → 真正交给 rg 的正则;`#` 后 → 用 orderless 再筛(空格分隔 = AND)。
+;;   例:love#test  →  rg 搜 love,结果里只留含 test 的行。
+;;
+;; 【透传 rg 参数】rg 选项直接跟在模式后面写即可(consult 自动把 `-` 开头的 token 认作选项),
+;;   【不要】加 ` -- `!  ` -- ` 是"转义:后面的是搜索词"(用于搜索词本身以 - 开头时,
+;;   如 `#-v -- foo`),误用会把 rg 参数当成关键词去搜(0 结果)。只搜某类文件:
+;;       love -g *.el             ← glob 限定扩展名(最稳,一定生效;官方示例即此形)
+;;       love --glob=*.el         ← 等价长写法
+;;       love -g "*.{el,el.gz}"   ← 多扩展名
+;;   组合:love -g *.el#defun     ← 在所有 .el 里搜 love,第二个 # 后是 Emacs 侧 orderless 过滤。
+;;   其它常用 flag:-i 忽略大小写、-w 整词、--hidden 含隐藏文件、-v 反向匹配。
+;;   C-u M-x consult-ripgrep 会先问在哪个目录搜(默认 project root)。
+;;   相关变量:consult-async-min-input(默认 3,输够几字符才开搜)、consult-async-split-style。
+(keymap-set minibuffer-local-map "M-r" #'consult-history)  ; 替换原生 previous-matching-history-element
+(with-eval-after-load 'savehist
+  (add-to-list 'savehist-additional-variables 'consult--grep-history)   ; ripgrep/grep/git-grep 搜索历史
+  (add-to-list 'savehist-additional-variables 'consult--find-history))  ; find/fd 历史
+
 ;; ==================== 代码补全:company ====================
 (use-package company
   :init
