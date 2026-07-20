@@ -127,6 +127,19 @@
   (keymap-set hs-minor-mode-map "M-o a" #'hs-hide-all)       ; 全部隐藏
   (keymap-set hs-minor-mode-map "M-o A" #'hs-show-all))      ; 全部展开
 
+;; ==================== 折行:单词不从中间断(word-wrap)====================
+;; 三个概念别混:
+;;   · truncate-lines 非 nil → 长行【不折】,超出右边被截断(行尾一个 $,M-x toggle-truncate-lines 切)。
+;;   · truncate-lines 为 nil → 长行【折】显示(默认)。但默认在【窗口右边缘】硬断,
+;;     不认单词边界,于是 "charges" 被劈成 "c/harged"(截图现象)。
+;;   · word-wrap 非 nil    → 折行时只在【空白处】断,单词保持完整。仅在"折行"时才生效
+;;     (即 truncate-lines 为 nil 时);对中文按字断,无影响。
+;; 全局设默认:任何会折行的缓冲区(含 *scratch*)都按单词折。
+(setq-default word-wrap t)
+;; 散文缓冲区(text/org/markdown 派生自 text-mode)再开 visual-line-mode:
+;; 除 word-wrap 外,还让 C-a/C-e/C-k、上下移动按【可视行】而非逻辑行操作,读长段落更顺手。
+(add-hook 'text-mode-hook #'visual-line-mode)
+
 ;; ==================== flyspell + ispell(源 config.el:127-131)====================
 ;; Doom spell +aspell → vanilla 显式指定 aspell + 个人词典(路径改 user-emacs-directory)
 (setq ispell-program-name "aspell")

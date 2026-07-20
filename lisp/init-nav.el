@@ -160,8 +160,12 @@
            ;; 4. 系统管理与 Git
            ("Magit" (name . "^magit"))
            ("Dired" (mode . dired-mode))
-           ;; 5. 兜底
-           ("Org/Notes" (mode . org-mode)))))
+           ;; 5. 图片:所有以 image-mode 打开的图(png/jpg/svg/gif…)
+           ("Images" (mode . image-mode))
+           ;; 6. 兜底:笔记类。md(markdown-mode/gfm-mode)与 org 同归此类
+           ("Org/Notes" (or (mode . org-mode)
+                            (mode . markdown-mode)
+                            (mode . gfm-mode))))))
   ;; 启动时强制加载这套分组
   (add-hook 'ibuffer-mode-hook
             (lambda ()
