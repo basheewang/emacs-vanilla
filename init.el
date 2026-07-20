@@ -13,6 +13,7 @@
 (require 'init-org)
 (require 'init-latex)
 (require 'init-langs)
+(require 'init-octave)
 (require 'init-chinese)
 (require 'init-tools)
 

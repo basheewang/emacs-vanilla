@@ -140,6 +140,19 @@
 ;; 除 word-wrap 外,还让 C-a/C-e/C-k、上下移动按【可视行】而非逻辑行操作,读长段落更顺手。
 (add-hook 'text-mode-hook #'visual-line-mode)
 
+;; ==================== C-x C-f 建新文件时,顺带创建缺失的父目录 ====================
+;; C-x C-f ~/a/b/c/file 若 a/b/c 尚不存在,原生不会建目录,存盘时报 "No such directory"。
+;; 挂 `find-file-not-found-functions'(仅在【文件不存在】时触发,即新建场景):当场问是否
+;; 创建其父目录。比挂 before-save-hook 更早、更干净——打开时就建好,不影响存已有文件。
+(defun my/create-non-existent-directory ()
+  "访问的文件其父目录不存在时,询问是否创建(用于 C-x C-f 建新文件夹+文件)."
+  (let ((parent (file-name-directory buffer-file-name)))
+    (when (and parent
+               (not (file-exists-p parent))
+               (y-or-n-p (format "目录 `%s' 不存在,创建它? " parent)))
+      (make-directory parent t))))          ; t = 递归建多级目录
+(add-to-list 'find-file-not-found-functions #'my/create-non-existent-directory)
+
 ;; ==================== flyspell + ispell(源 config.el:127-131)====================
 ;; Doom spell +aspell → vanilla 显式指定 aspell + 个人词典(路径改 user-emacs-directory)
 (setq ispell-program-name "aspell")
