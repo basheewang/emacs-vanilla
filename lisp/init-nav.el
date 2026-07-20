@@ -148,21 +148,28 @@
   (require 'ibuf-ext)
   (setq ibuffer-saved-filter-groups
         '(("Default"
-           ;; 1. 核心配置文件(路径改为 vanilla 配置目录)
+           ;; 1. Git:必须排在 Emacs Config 之前——magit buffer 的 default-directory
+           ;;    就是被管理的仓库(常= 配置目录),否则会被下面 filename 规则先捞走。
+           ("Magit" (or (mode . magit-status-mode)
+                        (mode . magit-diff-mode)
+                        (mode . magit-process-mode)
+                        (mode . magit-log-mode)
+                        (mode . magit-revision-mode)
+                        (name . "^magit")))
+           ;; 2. 核心配置文件(路径改为 vanilla 配置目录)
            ("Emacs Config" (filename . ".config/emacs-vanilla"))
-           ;; 2. 前端/Web 框架开发
+           ;; 3. 前端/Web 框架开发
            ("Docusaurus" (or (filename . "website")
                              (mode . typescript-mode)
                              (mode . js-mode)))
-           ;; 3. 语言与工具
+           ;; 4. 语言与工具
            ("LaTeX Docs" (mode . latex-mode))
            ("C/C++" (or (mode . c-mode) (mode . c++-mode)))
-           ;; 4. 系统管理与 Git
-           ("Magit" (name . "^magit"))
+           ;; 5. 目录
            ("Dired" (mode . dired-mode))
-           ;; 5. 图片:所有以 image-mode 打开的图(png/jpg/svg/gif…)
+           ;; 6. 图片:所有以 image-mode 打开的图(png/jpg/svg/gif…)
            ("Images" (mode . image-mode))
-           ;; 6. 兜底:笔记类。md(markdown-mode/gfm-mode)与 org 同归此类
+           ;; 7. 兜底:笔记类。md(markdown-mode/gfm-mode)与 org 同归此类
            ("Org/Notes" (or (mode . org-mode)
                             (mode . markdown-mode)
                             (mode . gfm-mode))))))
