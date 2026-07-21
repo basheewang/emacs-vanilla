@@ -70,6 +70,30 @@
             "fdfind --color=never -i -u"
           "fd --color=never -i -u")))
 
+;; -------- 异步搜索触发阈值:含汉字降到 2,纯英文仍要 3 --------
+;; 判汉字直接用 Unicode 码位区间(不用 `\cc' category——因构建而异,常匹配不到汉字):
+;;   一-鿿 中日韩统一表意主区(绝大多数汉字);㐀-䶿 扩展 A。
+(defconst my/cjk-regexp "[㐀-䶿一-鿿]"
+  "匹配任意汉字(CJK 主区 + 扩展 A)的正则.")
+
+;; 关键:consult--async-min-input 在【构建管线那一刻】就把 consult-async-min-input
+;; 的值固化进闭包了(它内部 `(setq min-input (or min-input consult-async-min-input))`),
+;; 之后再改全局变量它不看。所以必须 :override 整个函数,把阈值改成在闭包里、
+;; 按【当前输入 action】实时判断:含汉字→2,否则→默认(3)。
+(with-eval-after-load 'consult
+  (defun my/consult--async-min-input (&optional min-input)
+    "替换 `consult--async-min-input':含汉字时阈值降为 2,其余沿用 MIN-INPUT(默认 3)."
+    (lambda (sink)
+      (lambda (action)
+        (if (and (stringp action)
+                 (< (length action)
+                    (if (string-match-p my/cjk-regexp action)
+                        2
+                      (or min-input consult-async-min-input))))
+            (funcall sink 'cancel)   ; 太短 → 丢弃,不搜
+          (funcall sink action)))))
+  (advice-add 'consult--async-min-input :override #'my/consult--async-min-input))
+
 ;; -------- consult 键位(源 config.el:186-209, 1615, 1635;全部 keymap-global-set)--------
 (keymap-global-set "M-s r" #'consult-ripgrep)
 (keymap-global-set "M-s f" #'consult-fd)
