@@ -190,6 +190,18 @@
           (browse-url-generic-program "google-chrome-stable"))
       (markdown-export-and-preview))))
 
+;; ── live preview 导出的 HTML 改放 /tmp(而非源文件同目录)──
+;; markdown-export 的输出文件名由 `markdown-export-file-name' 生成(默认=源文件同名 .html,
+;; 同目录)。没有现成"输出目录"变量,给它加 :filter-return advice 把目录改到 /tmp 即可。
+;; 注:.md 里用相对路径引用的本地图片会因基准目录改变而失效(纯文本内容无影响)。
+(with-eval-after-load 'markdown-mode
+  (setq markdown-live-preview-delete-export 'delete-on-destroy)  ; 关闭预览时删掉临时 HTML,别堆满 /tmp
+  (define-advice markdown-export-file-name
+      (:filter-return (name) redirect-to-tmp)
+    "把导出的 HTML 丢到 /tmp,而非源文件目录."
+    (when name
+      (expand-file-name (file-name-nondirectory name) "/tmp"))))
+
 ;; ── marksman:markdown 的 LSP server(补全/跳转 wiki-链接与标题、断链诊断、TOC)──
 ;; 需先装二进制(非 elisp 包):
 ;;   Arch:paru -S marksman-bin  (预编译,免构建;或 yay -S marksman-bin)
