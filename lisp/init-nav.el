@@ -212,6 +212,17 @@
   (popper-mode 1)
   (popper-echo-mode 1))                      ; echo area 提示当前有哪些弹窗
 
+;; C-x 1 默认拒绝对 side window 操作:popper 把 *Messages*/*Help*/*Warnings* 等放进底部
+;; side window,在这些窗里按 C-x 1 就报 "Cannot make side window the only window"。
+;; 包一层——绑定时把 `ignore-window-parameters' 置 t,无视 window-side 参数,把当前窗
+;; 直接升格为唯一全屏窗。对普通(非 side)窗行为完全不变。
+(defun my/delete-other-windows-force ()
+  "像 `delete-other-windows',但当前即使是 side window(如 popper 弹窗)也照样放大."
+  (interactive)
+  (let ((ignore-window-parameters t))
+    (delete-other-windows)))
+(keymap-global-set "C-x 1" #'my/delete-other-windows-force)
+
 ;; -------- ESS R 控制台:靠左常驻 0.38 宽(源 config.el:1001 set-popup-rule! 的复刻)--------
 ;; 原 Doom 规则 :side 'left :size 0.38 :select nil :ttl nil :quit nil。R 进程窗是
 ;; 「常驻侧窗」而非底部临时弹窗,故不交给 popper,用 display-buffer-alist 精确复刻:

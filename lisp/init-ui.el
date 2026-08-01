@@ -150,6 +150,12 @@
                                     dashboard-insert-items
                                     dashboard-insert-newline))
   (dashboard-setup-startup-hook)
+  ;; elpaca 异步加载:dashboard 在 emacs-startup-hook 跑完之后才加载,`dashboard-setup-
+  ;; startup-hook' 挂的"设为开屏 buffer"钩子已错过 → *scratch* 成主窗、dashboard 事后被
+  ;; display-buffer 塞进侧窗(于是 C-x 1 报 "Cannot make side window the only window")。
+  ;; 显式把开屏 buffer 钉成 *dashboard*,绕开 hook 时序问题。
+  (setq initial-buffer-choice
+        (lambda () (get-buffer-create dashboard-buffer-name)))
 
   ;; ================= dashboard 数字快捷 + 彩色 [N] 标号 =================
   ;; 合并列表:最近文件(前5)在前、项目(前5)在后,连续编号

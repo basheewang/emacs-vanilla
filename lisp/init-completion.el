@@ -17,6 +17,13 @@
 (use-package marginalia
   :init (marginalia-mode 1))
 
+;; compat 兜底:旧 compat(版本判断上限 < Emacs 32)会让 marginalia 发出垫片调用
+;; `compat--seconds-to-string' 却不定义它 → void-function,C-x C-f/consult 列文件即崩。
+;; Emacs 30+ 原生 `seconds-to-string' 已支持 EXPANDED/ABBREV 参数,直接别名过去。
+;; fboundp 守卫:一旦 compat 更新到认识 32 的版本、自己定义了该垫片,这里就不插手。
+(unless (fboundp 'compat--seconds-to-string)
+  (defalias 'compat--seconds-to-string #'seconds-to-string))
+
 (use-package nerd-icons-completion
   :after marginalia
   :config
@@ -57,7 +64,7 @@
 (defun my-consult-ripgrep-at-point ()
   "在当前 Project 根目录下,搜索光标下的单词."
   (interactive)
-  (let ((default-directory (or (when-let ((pr (project-current)))
+  (let ((default-directory (or (when-let* ((pr (project-current)))
                                  (project-root pr))
                                default-directory))
         (word (thing-at-point 'symbol t)))    ; 获取光标下的单词

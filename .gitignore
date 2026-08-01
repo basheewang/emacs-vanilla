@@ -14,7 +14,7 @@ etc/
 *temp*
 
 # custom el files
-custom.el
+# custom.el
 
 # html file for preview usage
 README.html
