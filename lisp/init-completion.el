@@ -126,7 +126,8 @@
 (keymap-global-set "M-y"   #'consult-yank-pop)            ; 剪贴板历史可视化
 (keymap-global-set "C-x m" #'consult-buffer)             ; 整合最近文件与 buffer
 (keymap-global-set "C-c *" #'consult-line-with-region)
-(keymap-global-set "C-;"   #'embark-act)                 ; Doom 默认 embark 键
+(keymap-global-set "C-;"   #'embark-act)                 ; Doom 默认 embark 键(仅 GUI 可用)
+(keymap-global-set "C-c ;" #'embark-act)                 ; 终端友好版:TTY 传不了 C-;,用 C-c ; 兜底
 ;; 注:M-g x(旧 consult-lsp-diagnostics)已剔除;M-g f(consult-flycheck)移至 T7 与 flycheck 一起。
 
 ;; -------- consult-ripgrep:搜索历史 + 参数/过滤语法(备忘)--------
