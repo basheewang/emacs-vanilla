@@ -70,6 +70,17 @@
         (word (thing-at-point 'symbol t)))    ; 获取光标下的单词
     (consult-ripgrep nil (if word (regexp-quote word) nil))))
 
+(defun my-consult-ripgrep-current-dir-at-point ()
+  "只在【当前文件所在目录】下,搜索光标下的单词(不递归整个 Project)."
+  (interactive)
+  ;; buffer 没关联文件(如 *scratch*)时回退到 default-directory。
+  (let ((default-directory (if buffer-file-name
+                               (file-name-directory buffer-file-name)
+                             default-directory))
+        (word (thing-at-point 'symbol t)))
+    ;; consult-ripgrep 第一参传目录 → 直接锁定搜索根,绕过 project 探测。
+    (consult-ripgrep default-directory (if word (regexp-quote word) nil))))
+
 (with-eval-after-load 'consult
   ;; 源 config.el:1617-1623:去掉 -p,保留 -i(忽略大小写)
   (setq consult-fd-args
@@ -108,7 +119,8 @@
 (keymap-global-set "M-s L" #'consult-locate)
 (keymap-global-set "M-s B" #'my/consult-line-all-buffers)  ; 全部 buffer
 (keymap-global-set "M-s b" #'consult-line-multi)           ; 当前 project 的 buffer
-(keymap-global-set "M-s d" #'my-consult-ripgrep-at-point)  ; 光标下单词
+(keymap-global-set "M-s d" #'my-consult-ripgrep-at-point)  ; 光标下单词(整个 project)
+(keymap-global-set "M-s D" #'my-consult-ripgrep-current-dir-at-point)  ; 光标下单词(仅当前文件目录)
 (keymap-global-set "M-g i" #'consult-imenu)               ; 函数/标题大纲跳转
 (keymap-global-set "M-g m" #'consult-flymake)             ; 诊断(eglot 走 flymake)
 (keymap-global-set "M-y"   #'consult-yank-pop)            ; 剪贴板历史可视化
