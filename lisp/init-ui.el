@@ -111,6 +111,8 @@
 (use-package minions
   :config (minions-mode 1))
 
+(column-number-mode 1)                  ; modeline 显示 行:列(内置 mode-line-position)
+
 ;; ---------- nyan(config.el:1957-1963)----------
 (use-package nyan-mode
   :config

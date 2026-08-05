@@ -8,11 +8,11 @@
 (use-package orderless
   :custom
   (completion-styles '(orderless basic))
-  ;; 文件补全风格链:basic(前缀,保证 TAB 补全 + 目录导航流畅)→ partial-completion
-  ;; (/u/s/l → /usr/share/lib)→ orderless(前两者无命中时才回退,做子串/乱序模糊)。
-  ;; 风格按序尝试、首个有结果者胜出:有前缀匹配走 basic 依旧快;打中间片段(如 "fig"
-  ;; 命中 config.el)前缀无果 → 落到 orderless 模糊。既保住 / 与 ~ 路径导航,又能模糊选文件。
-  (completion-category-overrides '((file (styles basic partial-completion orderless)))))
+  ;; 文件补全:orderless 放首位 → 永远先做子串/乱序模糊,任意片段都能中,不被前缀匹配遮蔽。
+  ;; (风格按序尝试、首个有结果者胜出;basic 在前会把前缀命中的结果先抢走,orderless 便跑不到。)
+  ;; 路径的 / 与 ~ 导航由 read-file-name 处理,与风格无关,依旧顺畅;partial-completion/basic
+  ;; 留作兜底(极少触发)。代价:失去 /u/s/l→/usr/share/lib 这种多段缩写展开(冷门,可接受)。
+  (completion-category-overrides '((file (styles orderless partial-completion basic)))))
 
 (use-package marginalia
   :init (marginalia-mode 1))
@@ -129,6 +129,23 @@
 (keymap-global-set "C-;"   #'embark-act)                 ; Doom 默认 embark 键(仅 GUI 可用)
 (keymap-global-set "C-c ;" #'embark-act)                 ; 终端友好版:TTY 传不了 C-;,用 C-c ; 兜底
 ;; 注:M-g x(旧 consult-lsp-diagnostics)已剔除;M-g f(consult-flycheck)移至 T7 与 flycheck 一起。
+
+;; -------- 仿 Doom SPC f P:在 vanilla 配置目录下递归选文件打开 --------
+(defun my/find-file-in-config ()
+  "在 `user-emacs-directory' 下递归选文件打开(仿 Doom SPC f P).
+局部覆盖 `consult-fd-args':去掉全局的 -u(--no-ignore --hidden),
+并显式 --exclude var(elpaca/eln-cache 构建产物)与 .git,只见配置源文件."
+  (interactive)
+  (let ((consult-fd-args
+         (concat (if (executable-find "fdfind") "fdfind" "fd")
+                 " --color=never -i --hidden --exclude .git --exclude var")))
+    (if (fboundp 'consult-fd)
+        (consult-fd user-emacs-directory)
+      (let ((default-directory user-emacs-directory))
+        (call-interactively #'find-file)))))
+(keymap-global-set "C-c f P" #'my/find-file-in-config)
+;; prog-mode-map 里 C-c f 已是 treesit-fold 前缀(init-lsp),会遮蔽全局同前缀 → 补一份。
+(keymap-set prog-mode-map "C-c f P" #'my/find-file-in-config)
 
 ;; -------- consult-ripgrep:搜索历史 + 参数/过滤语法(备忘)--------
 ;;

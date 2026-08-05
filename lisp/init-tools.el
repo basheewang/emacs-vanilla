@@ -7,6 +7,7 @@
 ;;   sdcv      : sdcv + StarDict 词典(~/.local/share/stardict/dic)
 ;;   chatgpt-shell/gptel : curl + 对应 API key 环境变量(DEEPSEEK_API_KEY 等)
 ;;   agent-shell/claude-code-ide : 对应 CLI/ACP agent(claude 等)
+;;   nov       : unzip(EPUB 本质是 zip;pacman -S unzip)
 
 ;; ==================== 词典:sdcv(源 config.el:1383-1405 + packages.el:189)====================
 ;; 键位 C-c d / C-c D 已在 init-editing 登记,这里装包让命令可解析。
@@ -71,8 +72,8 @@
 ;; 入口:M-x ghostel。默认不绑键(与 vterm 一致,避免抢占 C-x m/compose-mail)。
 (use-package ghostel
   :ensure (:host github :repo "dakra/ghostel"
-		 :files (:defaults "etc" "src" "vendor"
-				   "build.zig" "build.zig.zon" "symbols.map"))
+           :files (:defaults "etc" "src" "vendor"
+                             "build.zig" "build.zig.zon" "symbols.map"))
   :commands (ghostel)
   :bind (("C-c g" . ghostel)
          :map ghostel-semi-char-mode-map
@@ -211,6 +212,58 @@ Output code in clean blocks.")
 (use-package focus
   :ensure (:host github :repo "larstvei/Focus")
   :commands (focus-mode focus-read-only-mode))
+
+;; ==================== nov.el:EPUB 阅读 ====================
+;; 依赖外部 unzip(见文件头);esxml 依赖 elpaca 自动拉。
+;; 键位:n/p 章节、t 目录、SPC/DEL 翻页、g 刷新;书签走通用 C-x r m。
+(use-package nov
+  :mode ("\\.epub\\'" . nov-mode)
+  :config
+  ;; (setq nov-text-width 80)           ; 不硬折:续行 \ 已在 display-table 隐藏,让正文自然铺到 olivetti body 宽更自然
+  (defun my/nov-reading-setup ()
+    "nov 阅读体验:衬线比例字体 + 行距,更像一本书。"
+    ;; 字体名按 Arch 实际装的改;中文书可换 "Source Han Serif" / "Noto Serif CJK SC"
+    (face-remap-add-relative 'variable-pitch :family "Noto Serif" :height 1.15)
+    (setq-local line-spacing 0.2)
+    (variable-pitch-mode 1)
+    ;; nov 把整段渲染成一个长逻辑行,再由 Emacs 自动折行;olivetti 边距下续行标记
+    ;; 会画成行尾的 \(非正文)。buffer-local display-table 把 'wrap 槽换成空格即隐藏。
+    (unless (buffer-local-value 'buffer-display-table (current-buffer))
+      (setq-local buffer-display-table (make-display-table)))
+    (set-display-table-slot buffer-display-table 'wrap ?\s))
+  ;; 不规范 EPUB:content.opf 的 unique-identifier 指向不存在的 id 时,
+  ;; nov 报 "Unique identifier not found by its name: ..." 整份打不开。
+  ;; 兜底:找不到具名标识符就退回第一个 identifier。:around + ignore-errors
+  ;; 保证最坏情况行为如旧,不引入新问题。
+  (defun my/nov-unique-identifier-fallback-a (orig content)
+    "找不到具名 unique-identifier 时退回任意 identifier,避免整份 EPUB 打不开。"
+    (or (ignore-errors (funcall orig content))
+        (let ((id (car (esxml-node-children
+                        (car (esxml-query-all "package>metadata>identifier" content))))))
+          (intern (or id "nov-no-identifier")))))
+  (advice-add 'nov-content-unique-identifier :around #'my/nov-unique-identifier-fallback-a)
+  ;; 段落首行缩进:line-prefix/wrap-prefix 会让每条视觉行都缩进(shr 填充后每行独立),
+  ;; 故改为渲染后只在【段落首行】插两个半角空格——段落首行 = 紧跟空行(或缓冲区起始)的非空行。
+  (defun my/nov-indent-paragraphs ()
+    "nov 渲染后给每个段落首行插入两个半角空格缩进(不含自动换行的续行)."
+    (let ((inhibit-read-only t))
+      (save-excursion
+        (goto-char (point-min))
+        (while (not (eobp))
+          (when (and (not (looking-at-p "[ \t]*$"))                 ; 本行非空
+                     (or (bobp)
+                         (save-excursion (forward-line -1)
+                                         (looking-at-p "[ \t]*$")))) ; 且上一行为空
+            (insert "  "))
+          (forward-line 1)))))
+  (add-hook 'nov-post-html-render-hook #'my/nov-indent-paragraphs)
+  :hook (nov-mode . my/nov-reading-setup))
+
+;; 居中留白,专注阅读(配合 nov)
+(use-package olivetti
+  :hook (nov-mode . olivetti-mode)
+  :config
+  (setq olivetti-body-width 82))        ; 略大于 nov-text-width 80,容下硬折正文,避免行尾续行 \
 
 (provide 'init-tools)
 ;;; init-tools.el ends here
