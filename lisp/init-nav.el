@@ -90,19 +90,41 @@
   (setq which-key-use-C-h-commands t))     ; 源 config.el:1376-1377
 
 ;; ==================== dired + dirvish(带 nerd 图标 + 预览)====================
+;; 本配置改过/新增的键位(★=自定义命令;其余沿用 dired/dirvish 默认):
+;;   r     wdired-change-to-wdired-mode   进 wdired 直接改文件名
+;;   V   ★ my/dired-open-as-archive       以 archive-mode 当压缩包打开(epub/zip:列目录/RET看/E解出)
+;;   M-t   dirvish-layout-toggle          切右侧预览
+;;   s     dirvish-quicksort              排序(name/size/time/ext)
+;;   TAB   dirvish-subtree-toggle         展开/折叠子目录树
+;;   z   ★ my/dired-du-at-point           du -sh 算光标处递归大小
+;;   N     dirvish-narrow                 实时正则过滤(空格 AND);g 复原
+;;   M-]   dirvish-setup-menu             属性/布局菜单
 (with-eval-after-load 'dired
   (keymap-set dired-mode-map "r" #'wdired-change-to-wdired-mode)   ; 源 1021-1022:r 进 wdired
   (setq dired-listing-switches "-alh --group-directories-first"    ; 人类可读大小、目录置顶
         dired-dwim-target t                                        ; 双栏时默认拷到另一窗
         dired-auto-revert-buffer t                                 ; 进入即自动刷新
-        dired-kill-when-opening-new-dired-buffer t))               ; 不堆积 dired buffer
+        dired-kill-when-opening-new-dired-buffer t)                ; 不堆积 dired buffer
+  ;; EPUB 本质是 zip,但 nov 把 .epub 抢进 auto-mode-alist → dired RET 直接进阅读模式。
+  ;; V:以内置 archive-mode 当压缩包打开(列目录、RET 看单文件、E 解出)。
+  ;; find-file-literally 文档保证"无论文件名一律 Fundamental mode + 二进制无转换读入",
+  ;; 是唯一能真正绕过 auto-mode-alist 的入口(find-file-noselect 的 RAWFILE 不阻止 auto-mode,
+  ;; 会仍被 nov 拦);读进来后手动切 archive-mode,它按 PK 头自动识别 zip。
+  (defun my/dired-open-as-archive ()
+    "把光标处文件(如 .epub)以 `archive-mode' 当压缩包打开,绕过 nov 的 auto-mode。"
+    (interactive)
+    (find-file-literally (dired-get-file-for-visit))
+    (archive-mode)))
 
 ;; dired-omit-mode(来自内置 dired-x):进入 dired 即隐藏"无趣"文件。
 ;; 挂到 dired-mode-hook 会顺带把 dired-x 自动加载进来。默认只藏 .#lock/自动保存及 . .. ;
 ;; 下面扩到把所有点开头文件也藏起来(保留 . .. 由 ls 处理);C-x M-o 可临时切显隐。
 (add-hook 'dired-mode-hook #'dired-omit-mode)
 (with-eval-after-load 'dired-x
-  (setq dired-omit-files (concat dired-omit-files "\\|\\`[.].+\\'")))
+  (setq dired-omit-files (concat dired-omit-files "\\|\\`[.].+\\'"))
+  ;; dired-x 加载时把 V 绑成 dired-do-run-mail,晚于上面的 dired 块 → 覆盖我的绑定。
+  ;; 故把 V(以 archive-mode 打开 epub/zip)重绑放在这里,压过 dired-x 的默认。
+  (keymap-set dired-mode-map "V" #'my/dired-open-as-archive))
 
 (use-package dirvish
   :init (dirvish-override-dired-mode)
