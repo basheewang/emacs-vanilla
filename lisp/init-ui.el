@@ -112,6 +112,9 @@
   :config (minions-mode 1))
 
 (column-number-mode 1)                  ; modeline 显示 行:列(内置 mode-line-position)
+;; 行号 ?? 熔断:point 附近平均行宽 > 该值时 Emacs 放弃扫行号显示 ??(默认 200)。
+;; CSV/日志单行动辄数百列会命中它 → 调大。列号只看当前行,不受此限,故不受影响。
+(setq line-number-display-limit-width 400000)
 
 ;; ---------- nyan(config.el:1957-1963)----------
 (use-package nyan-mode
