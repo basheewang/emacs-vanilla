@@ -75,6 +75,15 @@
            :files (:defaults "etc" "src" "vendor"
                              "build.zig" "build.zig.zon" "symbols.map"))
   :commands (ghostel)
+  :custom
+  ;; 模块缺失/过旧一律直接下载预编译版(不 ask)。更新 ghostel 后 ghostel--minimum-module-version
+  ;; 可能抬高,旧模块变 stale → 首次开 ghostel 时自动拉匹配版本,等价于自动跑 M-x ghostel-download-module。
+  ;; 纯下载(url-retrieve + 原子 rename),不碰 zig、无本机编译。
+  (ghostel-module-auto-install 'download)
+  ;; 模块存到 elpaca 包树之外的稳定目录(~/.config/emacs-vanilla/ghostel/):elpaca 重建/重装不会
+  ;; 删掉正在 mmap 的模块(防损坏),也让更新后 stale 的判定+自动补装稳定工作;旧模块此前未加载,
+  ;; 补装后还能原地 module-load、免重启。
+  (ghostel-module-directory (expand-file-name "ghostel/" user-emacs-directory))
   :bind (("C-c g" . ghostel)
          :map ghostel-semi-char-mode-map
          ("C-s"  . consult-line)

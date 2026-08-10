@@ -21,3 +21,6 @@ README.html
 
 # octave workspace file to ignore
 octave-workspace
+
+# ghostel modules
+ghostel/

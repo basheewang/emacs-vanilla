@@ -81,6 +81,20 @@
     ;; consult-ripgrep 第一参传目录 → 直接锁定搜索根,绕过 project 探测。
     (consult-ripgrep default-directory (if word (regexp-quote word) nil))))
 
+(defun my/consult-fd-strict ()
+  "consult-fd 去掉全局 consult-fd-args 里的 -i -u:区分大小写、尊重 .gitignore、不含隐藏文件。
+默认 consult-fd(M-s f)带 -i(忽略大小写)-u(--no-ignore --hidden)。透传 fd 选项要【直接】
+写在模式后,【不要】加 ` -- '—— ` -- ' 是\"后面按字面搜\"的转义,会把 flag 当成搜索词:
+    pattern -- -i -u   → not work(-i -u 被当字面串,搜不到)
+    pattern -i -u      → works(-i -u 透传给 fd)
+但 -u 是纯累加、fd 无反向 flag,内联加什么都取消不掉;要真去掉 -u 只能换 args,
+故有本命令 let-绑一份干净 consult-fd-args。C-u 仍可先问目录."
+  (interactive)
+  (let ((consult-fd-args
+         (concat (if (executable-find "fdfind") "fdfind" "fd")
+                 " --color=never")))
+    (call-interactively #'consult-fd)))
+
 (with-eval-after-load 'consult
   ;; 源 config.el:1617-1623:去掉 -p,保留 -i(忽略大小写)
   (setq consult-fd-args
@@ -114,7 +128,8 @@
 
 ;; -------- consult 键位(源 config.el:186-209, 1615, 1635;全部 keymap-global-set)--------
 (keymap-global-set "M-s r" #'consult-ripgrep)
-(keymap-global-set "M-s f" #'consult-fd)
+(keymap-global-set "M-s f" #'consult-fd)               ; 宽松版:带默认 -i -u
+(keymap-global-set "M-s F" #'my/consult-fd-strict)     ; 严格版:去掉 -i -u
 (keymap-global-set "M-s l" #'consult-line)          ; 极速单文件内搜索
 (keymap-global-set "M-s L" #'consult-locate)
 (keymap-global-set "M-s B" #'my/consult-line-all-buffers)  ; 全部 buffer
