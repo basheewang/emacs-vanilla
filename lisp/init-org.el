@@ -186,10 +186,18 @@
         '((sequence
            "TODO(t)" "PROJ(p)" "STRT(s)" "WAIT(w)" "HOLD(h)" "IDEA(i)"
            "|"
-           "DONE(d)" "MERGED(m)" "KILL(k)")))
+           "DONE(d)" "MERGED(m)" "KILL(k)" "CANCEL(c)")))
+  ;; KILL / CANCEL 都属于 done 组,不给 face 会 fallback 到 org-done,和 DONE 同色。
+  ;; 二者共用删除线(都表示"这条不会发生"),靠 色相 + 字重 两个通道互相区分:
+  ;;   KILL   = 我主动砍掉/否决      → 暗红 + bold,有主体、留痕迹
+  ;;   CANCEL = 外部原因作废、非我决定 → 灰 + normal,彻底退到背景
+  ;; 暗红取 #8b2020 而非正红,避免和 agenda 里 org-warning(逾期/deadline)的警示红混淆。
+  ;; 字重差异是给 TTY 的兜底:emacs -nw 不渲染 :strike-through,那时只剩色相+字重。
   (setq org-todo-keyword-faces
         '(("MERGED" . (:foreground "magenta" :weight bold))
-          ("WAIT"   . (:foreground "orange"  :weight bold))))
+          ("WAIT"   . (:foreground "orange"  :weight bold))
+          ("KILL"   . (:foreground "#8b2020" :weight bold   :strike-through t))
+          ("CANCEL" . (:foreground "gray40"  :weight normal :strike-through t))))
 
   ;; js 源码块用 js-ts 高亮(源 862)
   (add-to-list 'org-src-lang-modes '("js" . js-ts)))
