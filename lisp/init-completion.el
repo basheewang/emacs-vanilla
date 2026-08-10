@@ -36,6 +36,45 @@
 (use-package embark)
 (use-package embark-consult :after (embark consult))
 
+;; ==================== consult-dir:目录跳转 + zoxide 源 ====================
+;; consult-dir 在 minibuffer 里切 default-directory;把 zoxide(frecency 目录库)
+;; 接成一个 narrow=?z 的 source——用它可按"最常用/最近用"跳到历史目录。
+;; 分工:consult-dir 只【读】zoxide 库;下面的 my/zoxide-add-directory 负责【喂】库。
+;; 前提:系统装了 zoxide 二进制(:enabled 用 executable-find 兜底,没装则该源自动隐身)。
+(use-package consult-dir
+  :bind (("C-x C-d" . consult-dir)                    ; 全局:选目录并切换 default-directory
+         :map vertico-map
+         ("C-x C-d" . consult-dir)                    ; 在 C-x C-f 等 minibuffer 里就地切目录
+         ("C-x C-j" . consult-dir-jump-file))         ; 选中目录后在其下 find-file
+  :config
+  (defvar consult-dir--source-zoxide
+    `(:name     "Zoxide"
+      :narrow   ?z
+      :category file
+      :face     consult-file
+      :enabled  ,(lambda () (executable-find "zoxide"))
+      ;; :items 是 lambda,每次唤起 consult-dir 才求值 → 实时查库,不固化。
+      :items    ,(lambda ()
+                   (split-string
+                    (string-trim
+                     (shell-command-to-string "zoxide query --list"))
+                    "[\r\n]+" t)))                    ; 按 \r\n 切,兼容 Windows cmdproxy 的 CRLF
+    "Zoxide directory source for `consult-dir'.")
+  (add-to-list 'consult-dir-sources 'consult-dir--source-zoxide t))
+
+;; -------- 喂 zoxide 库:打开文件 / 进 dired 时把目录 add 进去 --------
+;; call-process 的 DESTINATION=0 → 异步、丢弃输出、立即返回(fork 一个小 Go 二进制,开销 ~ms,可忽略)。
+;; 跳过 TRAMP 远程目录(zoxide add 远程路径无意义);系统没装 zoxide 时静默跳过。
+(defun my/zoxide-add-directory ()
+  "Add `default-directory' to the zoxide database (async, fire-and-forget)."
+  (when (and (executable-find "zoxide")
+             default-directory
+             (not (file-remote-p default-directory)))
+    (call-process "zoxide" nil 0 nil "add"
+                  (expand-file-name default-directory))))
+(add-hook 'find-file-hook  #'my/zoxide-add-directory)
+(add-hook 'dired-mode-hook #'my/zoxide-add-directory)
+
 ;; -------- consult 自定义 defun(源 config.el:192-196, 1605-1630)--------
 (defun my/consult-line-all-buffers ()
   "Search lines across ALL buffers (not just the current project)."
